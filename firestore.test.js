@@ -111,6 +111,8 @@ test("Owner can create and partially update ShopProfile; rejects invalid PIN, gh
     profileRef.update({
       shopName: "Mama Nkechi Provisions",
       sellerMode: true,
+      staffNames: ["Ada", "Musa"],
+      activeCashier: "Ada",
       updatedAt: pastDate(1000),
     })
   );
@@ -161,6 +163,7 @@ test("Owner can manage SKUs, Sales, Customers, Suppliers, Expenses, Cashback, Da
   await assertSucceeds(
     userRef.collection("skus").doc("1").update({
       currentQty: 37,
+      photoBase64: "dGVzdA==",
       updatedAt: pastDate(1000),
     })
   );
@@ -201,6 +204,7 @@ test("Owner can manage SKUs, Sales, Customers, Suppliers, Expenses, Cashback, Da
       custId: 0,
       custName: "Walk-in Customer",
       custPhone: "",
+      cashierName: "Ada",
       createdAtStr: "2026-12-18 14:00",
       createdAt: ts,
       updatedAt: ts,

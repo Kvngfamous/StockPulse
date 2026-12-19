@@ -77,6 +77,19 @@ private fun StockTakingView(ui: MainUiState, viewModel: StockPulseViewModel) {
     val ext = StockPulseColors.extended
     val active = st.stockTakes.firstOrNull { it.id == st.activeStockTakeId } ?: st.stockTakes.firstOrNull()
     var quickCode by remember { mutableStateOf("") }
+    var showScanner by remember { mutableStateOf(false) }
+
+    if (showScanner && active != null) {
+        BarcodeScannerDialog(
+            title = "Scan to Count (+1)",
+            subtitle = "Point at a product barcode to add +1 to the physical count",
+            onScanned = { code ->
+                showScanner = false
+                viewModel.quickCount(active.id, code)
+            },
+            onDismiss = { showScanner = false },
+        )
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -147,26 +160,38 @@ private fun StockTakingView(ui: MainUiState, viewModel: StockPulseViewModel) {
                 )
                 Spacer(Modifier.height(8.dp))
                 if (editable) {
-                    OutlinedTextField(
-                        value = quickCode,
-                        onValueChange = { quickCode = it },
-                        placeholder = { Text("SKU / barcode + Enter (+1)") },
-                        leadingIcon = { Icon(Icons.Filled.QrCodeScanner, contentDescription = "Quick count") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = {
-                            viewModel.quickCount(active.id, quickCode)
-                            quickCode = ""
-                        }),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().testTag("count_quick_input"),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surface,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = ext.cardBorder,
-                        ),
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            value = quickCode,
+                            onValueChange = { quickCode = it },
+                            placeholder = { Text("SKU / barcode (+1)") },
+                            leadingIcon = { Icon(Icons.Filled.QrCodeScanner, contentDescription = "Quick count") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = {
+                                viewModel.quickCount(active.id, quickCode)
+                                quickCode = ""
+                            }),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f).testTag("count_quick_input"),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = ext.cardBorder,
+                            ),
+                        )
+                        SpActionButton(
+                            text = "Scan",
+                            icon = Icons.Filled.QrCodeScanner,
+                            onClick = { showScanner = true },
+                            modifier = Modifier.testTag("count_scan_btn"),
+                        )
+                    }
                     Spacer(Modifier.height(8.dp))
                     SpActionButton(
                         text = "Submit for Reconciliation",

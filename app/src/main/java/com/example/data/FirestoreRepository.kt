@@ -422,7 +422,9 @@ class FirestoreRepository(
             a.pin != b.pin ||
             a.sellerMode != b.sellerMode ||
             a.nextId != b.nextId ||
-            a.activeStockTakeId != b.activeStockTakeId
+            a.activeStockTakeId != b.activeStockTakeId ||
+            a.staffNames != b.staffNames ||
+            a.activeCashier != b.activeCashier
 
     private fun safePin(pin: String): String =
         if (pin.matches(Regex("^\\d{4}$"))) pin else "1234"
@@ -454,6 +456,8 @@ class FirestoreRepository(
         "sellerMode" to st.sellerMode,
         "nextId" to st.nextId.coerceAtLeast(1).toLong(),
         "activeStockTakeId" to st.activeStockTakeId?.toLong(),
+        "staffNames" to st.staffNames.map { it.trim().take(60) }.filter { it.isNotEmpty() }.take(30),
+        "activeCashier" to st.activeCashier.trim().take(60),
         "createdAt" to FieldValue.serverTimestamp(),
         "updatedAt" to FieldValue.serverTimestamp(),
     )
@@ -472,6 +476,8 @@ class FirestoreRepository(
         "sellerMode" to st.sellerMode,
         "nextId" to st.nextId.coerceAtLeast(1).toLong(),
         "activeStockTakeId" to st.activeStockTakeId?.toLong(),
+        "staffNames" to st.staffNames.map { it.trim().take(60) }.filter { it.isNotEmpty() }.take(30),
+        "activeCashier" to st.activeCashier.trim().take(60),
         "updatedAt" to FieldValue.serverTimestamp(),
     )
 
@@ -496,6 +502,7 @@ class FirestoreRepository(
         "trackSerial" to s.trackSerial,
         "serials" to s.serials.take(500),
         "currentQty" to s.currentQty.coerceAtLeast(0).toLong(),
+        "photoBase64" to s.photoBase64.take(45000),
         "updatedAt" to FieldValue.serverTimestamp(),
     )
 
@@ -542,6 +549,7 @@ class FirestoreRepository(
         "custId" to s.custId.coerceAtLeast(0).toLong(),
         "custName" to s.custName.ifBlank { "Walk-in Customer" }.take(160),
         "custPhone" to s.custPhone.take(40),
+        "cashierName" to s.cashierName.trim().take(60),
         "createdAtStr" to s.createdAt.take(40),
         "createdAt" to FieldValue.serverTimestamp(),
         "updatedAt" to FieldValue.serverTimestamp(),
@@ -680,6 +688,8 @@ class FirestoreRepository(
             sellerMode = d.bool("sellerMode", false),
             nextId = d.int("nextId", 1).coerceAtLeast(1),
             activeStockTakeId = d.intOrNull("activeStockTakeId"),
+            staffNames = (d["staffNames"] as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
+            activeCashier = d.str("activeCashier"),
         )
     }
 
@@ -711,6 +721,7 @@ class FirestoreRepository(
             trackSerial = d.bool("trackSerial", false),
             serials = serials,
             currentQty = d.int("currentQty", 0),
+            photoBase64 = d.str("photoBase64"),
         )
     }
 
@@ -755,6 +766,7 @@ class FirestoreRepository(
             custId = d.int("custId", 0),
             custName = d.str("custName", "Walk-in Customer"),
             custPhone = d.str("custPhone"),
+            cashierName = d.str("cashierName"),
             createdAt = d.str("createdAtStr"),
         )
     }

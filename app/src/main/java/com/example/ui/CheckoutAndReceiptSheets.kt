@@ -111,18 +111,25 @@ fun CheckoutSheet(
                             Spacer(Modifier.height(2.dp))
                             SpBadge(line.unitLabel, BadgeTone.BLUE)
                         }
-                        QtyStepper(
-                            qtyText = line.qty.toString(),
-                            onDecrement = { viewModel.cartStep(idx, -1) },
-                            onIncrement = { viewModel.cartStep(idx, 1) },
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "Qty",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ext.mutedText,
+                            )
+                            QtyStepper(
+                                qtyText = line.qty.toString(),
+                                onDecrement = { viewModel.cartStep(idx, -1) },
+                                onIncrement = { viewModel.cartStep(idx, 1) },
+                            )
+                        }
                     }
                     Spacer(Modifier.height(6.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("Price (${st.currency}):", style = MaterialTheme.typography.bodyMedium, color = ext.mutedText)
+                        Text("Unit Price (${st.currency}):", style = MaterialTheme.typography.bodyMedium, color = ext.mutedText)
                         OutlinedTextField(
                             value = priceDraft,
                             onValueChange = {
@@ -135,6 +142,23 @@ fun CheckoutSheet(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "${line.qty} × ${FormatUtils.money(line.unitPrice, st.currency)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ext.mutedText,
+                        )
+                        Text(
+                            text = "Line Total: ${FormatUtils.money(line.qty * line.unitPrice, st.currency)}",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                     if (line.trackSerial) {
@@ -277,6 +301,16 @@ fun CheckoutSheet(
                         modifier = Modifier.weight(1f),
                     )
                 }
+            }
+
+            if (st.staffNames.isNotEmpty()) {
+                val cashierOptions = listOf("Owner" to "Owner") + st.staffNames.map { it to it }
+                SpDropdownField(
+                    label = "Sold By (Cashier)",
+                    selectedText = draft.cashierName.ifBlank { "Owner" },
+                    options = cashierOptions,
+                    onSelect = { name -> viewModel.updateCheckoutDraft { it.copy(cashierName = name) } },
+                )
             }
 
             OutlinedTextField(

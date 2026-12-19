@@ -610,7 +610,8 @@ private fun SalesAndTaxView(ui: MainUiState, viewModel: StockPulseViewModel) {
                     Spacer(Modifier.height(4.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(FormatUtils.money(s.total, st.currency), fontWeight = FontWeight.Bold)
-                        Text(s.createdAt, style = MaterialTheme.typography.bodyMedium, color = ext.mutedText)
+                        val soldBy = if (s.cashierName.isNotBlank()) " • ${s.cashierName}" else ""
+                        Text("${s.createdAt}$soldBy", style = MaterialTheme.typography.bodyMedium, color = ext.mutedText)
                     }
                 }
             }

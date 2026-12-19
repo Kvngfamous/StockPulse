@@ -80,6 +80,8 @@ sealed interface UiEvent {
     data object TriggerVibration : UiEvent
 }
 
+enum class SyncStatus { SYNCED, SYNCING, OFFLINE }
+
 data class CheckoutDraft(
     val method: PaymentMethod = PaymentMethod.CASH,
     val emptyAction: String = "RETURNED", // RETURNED or OWES
@@ -89,6 +91,7 @@ data class CheckoutDraft(
     val newCustomerName: String = "",
     val newCustomerPhone: String = "",
     val walkInNote: String = "",
+    val cashierName: String = "",
     val isPushingPos: Boolean = false,
 )
 
@@ -112,6 +115,8 @@ data class MainUiState(
     val activeModal: ActiveModal? = null,
     val toastMessage: String? = null,
     val syncError: String? = null,
+    val syncStatus: SyncStatus = SyncStatus.SYNCING,
+    val lastSyncedAt: String = "",
     val userEmail: String = "",
     val userDisplayName: String = "",
 )
@@ -140,22 +145,31 @@ class StockPulseViewModel(
                 _uiState.update {
                     it.copy(
                         isLoaded = true,
+                        syncStatus = SyncStatus.OFFLINE,
                         syncError = friendlyFirestoreError(err),
                     )
                 }
             }
             try {
                 repository.observeAppState(currentUserId).collect { loaded ->
+                    val timeNow = FormatUtils.nowStr().takeLast(5)
                     if (pendingSyncCount.get() == 0) {
                         _uiState.update {
                             it.copy(
                                 isLoaded = true,
                                 appState = loaded,
                                 syncError = null,
+                                syncStatus = SyncStatus.SYNCED,
+                                lastSyncedAt = timeNow,
                             )
                         }
                     } else if (!_uiState.value.isLoaded) {
-                        _uiState.update { it.copy(isLoaded = true) }
+                        _uiState.update {
+                            it.copy(
+                                isLoaded = true,
+                                syncStatus = SyncStatus.SYNCING,
+                            )
+                        }
                     }
                 }
             } catch (e: CancellationException) {
@@ -167,6 +181,7 @@ class StockPulseViewModel(
                 _uiState.update {
                     it.copy(
                         isLoaded = true,
+                        syncStatus = SyncStatus.OFFLINE,
                         syncError = friendlyFirestoreError(rootCause),
                     )
                 }
@@ -186,7 +201,12 @@ class StockPulseViewModel(
     }
 
     fun clearSyncError() {
-        _uiState.update { it.copy(syncError = null) }
+        _uiState.update {
+            it.copy(
+                syncError = null,
+                syncStatus = if (pendingSyncCount.get() > 0) SyncStatus.SYNCING else SyncStatus.SYNCED,
+            )
+        }
     }
 
     private fun commit(transform: (AppState) -> AppState) {
@@ -196,42 +216,73 @@ class StockPulseViewModel(
             prevState = current.appState
             val updated = transform(current.appState)
             nextState = updated
-            current.copy(appState = updated)
+            current.copy(appState = updated, syncStatus = SyncStatus.SYNCING)
         }
         val oldSnap = prevState ?: return
         val newSnap = nextState ?: return
-        if (oldSnap == newSnap) return
+        if (oldSnap == newSnap) {
+            if (pendingSyncCount.get() == 0 && _uiState.value.syncError == null) {
+                _uiState.update { it.copy(syncStatus = SyncStatus.SYNCED) }
+            }
+            return
+        }
         pendingSyncCount.incrementAndGet()
         viewModelScope.launch {
             try {
                 syncMutex.withLock {
-                    repository.syncDelta(currentUserId, oldSnap, newSnap).onFailure { err ->
-                        _uiState.update { it.copy(syncError = friendlyFirestoreError(err)) }
-                        emitToast("Sync failed: ${friendlyFirestoreError(err)}")
-                    }
+                    repository.syncDelta(currentUserId, oldSnap, newSnap)
+                        .onSuccess {
+                            val timeNow = FormatUtils.nowStr().takeLast(5)
+                            _uiState.update {
+                                it.copy(
+                                    lastSyncedAt = timeNow,
+                                    syncError = null,
+                                )
+                            }
+                        }
+                        .onFailure { err ->
+                            val msg = friendlyFirestoreError(err)
+                            _uiState.update {
+                                it.copy(
+                                    syncStatus = SyncStatus.OFFLINE,
+                                    syncError = msg,
+                                )
+                            }
+                            emitToast("Sync failed: $msg")
+                        }
                 }
             } finally {
-                pendingSyncCount.decrementAndGet()
+                val remaining = pendingSyncCount.decrementAndGet()
+                if (remaining == 0 && _uiState.value.syncError == null) {
+                    _uiState.update { it.copy(syncStatus = SyncStatus.SYNCED) }
+                }
             }
         }
     }
 
     private fun replaceAll(nextState: AppState, successMessage: String) {
-        _uiState.update { it.copy(appState = nextState, activeModal = null) }
+        _uiState.update { it.copy(appState = nextState, activeModal = null, syncStatus = SyncStatus.SYNCING) }
         pendingSyncCount.incrementAndGet()
         viewModelScope.launch {
             try {
                 syncMutex.withLock {
                     repository.replaceAllData(currentUserId, nextState)
-                        .onSuccess { emitToast(successMessage) }
+                        .onSuccess {
+                            val timeNow = FormatUtils.nowStr().takeLast(5)
+                            _uiState.update { it.copy(lastSyncedAt = timeNow, syncError = null) }
+                            emitToast(successMessage)
+                        }
                         .onFailure { err ->
                             val msg = friendlyFirestoreError(err)
-                            _uiState.update { it.copy(syncError = msg) }
+                            _uiState.update { it.copy(syncStatus = SyncStatus.OFFLINE, syncError = msg) }
                             emitToast("Sync failed: $msg")
                         }
                 }
             } finally {
-                pendingSyncCount.decrementAndGet()
+                val remaining = pendingSyncCount.decrementAndGet()
+                if (remaining == 0 && _uiState.value.syncError == null) {
+                    _uiState.update { it.copy(syncStatus = SyncStatus.SYNCED) }
+                }
             }
         }
     }
@@ -458,19 +509,67 @@ class StockPulseViewModel(
     fun usedInCart(skuId: Int, cart: List<CartLine> = _uiState.value.cart): Int =
         cart.filter { it.skuId == skuId }.sumOf { it.qty * it.multiplier }
 
-    fun addBySearchOrBarcode(code: String) {
-        val q = code.trim().lowercase()
-        if (q.isEmpty()) return
-        val match = _uiState.value.appState.skus.firstOrNull {
-            it.skuCode.lowercase() == q || it.barcode.lowercase() == q
+    private fun normalizeBarcode(raw: String): String {
+        val stripped = raw.trim().replace(Regex("[\\s-]"), "").lowercase()
+        return if (stripped.isNotEmpty() && stripped.all { it.isDigit() }) {
+            stripped.trimStart('0').ifEmpty { "0" }
+        } else {
+            stripped
         }
+    }
+
+    private fun findSkuByCode(code: String): SkuItem? {
+        val raw = code.trim().lowercase()
+        val norm = normalizeBarcode(code)
+        if (raw.isEmpty()) return null
+        return _uiState.value.appState.skus.firstOrNull {
+            it.skuCode.trim().lowercase() == raw ||
+                it.barcode.trim().lowercase() == raw ||
+                (norm.isNotEmpty() && (normalizeBarcode(it.barcode) == norm || normalizeBarcode(it.skuCode) == norm))
+        }
+    }
+
+    fun addBySearchOrBarcode(code: String) {
+        val q = code.trim()
+        if (q.isEmpty()) return
+        val match = findSkuByCode(q)
         if (match != null) {
             if (addToCart(match.id, "UNIT", 1)) {
                 emitToast("Added ${match.name}")
                 _uiState.update { it.copy(posSearch = "") }
             }
         } else {
-            emitToast("Unknown barcode/SKU: $code")
+            emitToast("Unknown barcode/SKU: $q")
+        }
+    }
+
+    fun onBarcodeScannedForSell(code: String) {
+        val cleaned = code.trim()
+        if (cleaned.isEmpty()) return
+        val match = findSkuByCode(cleaned)
+        if (match != null) {
+            if (addToCart(match.id, "UNIT", 1)) {
+                emitToast("Added ${match.name} to checkout (${match.currentQty} ${match.unit} left)")
+                _uiState.update { it.copy(posSearch = "") }
+            }
+        } else if (!_uiState.value.appState.sellerMode) {
+            emitToast("Barcode not found: $cleaned")
+            _uiState.update {
+                it.copy(
+                    activeModal = ActiveModal.ConfirmAction(
+                        title = "Barcode Not Found",
+                        message = "No product matches barcode \"$cleaned\" yet. Save this barcode on an existing product under Stock, or tap Add Product to create a new item.",
+                        confirmLabel = "Add Product",
+                        onConfirm = {
+                            _uiState.update { cur ->
+                                cur.copy(activeModal = ActiveModal.SkuForm(prefillBarcode = cleaned))
+                            }
+                        },
+                    )
+                )
+            }
+        } else {
+            emitToast("Barcode not found: $cleaned")
         }
     }
 
@@ -583,6 +682,10 @@ class StockPulseViewModel(
             emitToast("Tap any product first to add it to checkout!")
             return
         }
+        val st = _uiState.value.appState
+        val defaultCashier = st.activeCashier.ifBlank {
+            if (st.sellerMode) st.staffNames.firstOrNull().orEmpty() else "Owner"
+        }
         _uiState.update {
             it.copy(
                 checkoutDraft = CheckoutDraft(
@@ -594,6 +697,7 @@ class StockPulseViewModel(
                     newCustomerName = "",
                     newCustomerPhone = "",
                     walkInNote = "",
+                    cashierName = defaultCashier,
                 ),
                 activeModal = ActiveModal.Checkout,
             )
@@ -868,7 +972,7 @@ class StockPulseViewModel(
                 total = total, costTotal = costTotal, method = draft.method.code,
                 paidCash = paidCash, paidBank = paidBank, paidWallet = paidWallet,
                 creditAmt = creditAmt, custId = custId, custName = custName,
-                custPhone = custPhone, createdAt = ts,
+                custPhone = custPhone, cashierName = draft.cashierName.trim(), createdAt = ts,
             )
             createdSale = sale
             st.copy(
@@ -876,6 +980,7 @@ class StockPulseViewModel(
                 skus = skus,
                 ledger = ledger,
                 sales = listOf(sale) + st.sales,
+                activeCashier = draft.cashierName.trim().ifBlank { st.activeCashier },
             ).also { updatedStateSnapshot = it }
         }
 
@@ -888,7 +993,8 @@ class StockPulseViewModel(
             val imei = if (i.serial.isNotBlank()) " IMEI:${i.serial}" else ""
             "- ${i.name} (${i.qty} ${i.unitLabel})$imei = ${FormatUtils.money(i.qty * i.unitPrice, snap.currency)}"
         }
-        val waMsg = "*${snap.shopName}*\nReceipt: ${finalSale.ref}\n$itemTxt\n*TOTAL: ${FormatUtils.money(finalSale.total, snap.currency)}*"
+        val soldByLine = if (finalSale.cashierName.isNotBlank()) "\nSold by: ${finalSale.cashierName}" else ""
+        val waMsg = "*${snap.shopName}*\nReceipt: ${finalSale.ref}$soldByLine\n$itemTxt\n*TOTAL: ${FormatUtils.money(finalSale.total, snap.currency)}*"
         val waUrl = FormatUtils.encodeWaUrl(finalSale.custPhone, waMsg)
 
         _events.tryEmit(UiEvent.TriggerVibration)
@@ -919,34 +1025,56 @@ class StockPulseViewModel(
         }
     }
 
-    fun saveSku(editId: Int?, skuData: SkuItem, openingQty: Int): String? {
+    fun saveSku(editId: Int?, skuData: SkuItem, openingQty: Int, editedQty: Int? = null): String? {
         val st0 = _uiState.value.appState
         val code = skuData.skuCode.trim().uppercase()
         val barcode = skuData.barcode.trim()
+        val normBarcode = normalizeBarcode(barcode)
         if (code.isEmpty() || skuData.name.trim().isEmpty()) return "SKU Code and Product Name are required."
         if (editId != null) {
-            if (barcode.isNotEmpty() && st0.skus.any { it.id != editId && it.barcode == barcode }) {
+            if (normBarcode.isNotEmpty() && st0.skus.any { it.id != editId && normalizeBarcode(it.barcode) == normBarcode }) {
                 return "Barcode already exists on another product."
             }
             commit { st ->
-                st.copy(
-                    skus = st.skus.map {
-                        if (it.id == editId) {
-                            skuData.copy(
-                                id = it.id,
-                                skuCode = it.skuCode,
-                                currentQty = it.currentQty,
-                            )
-                        } else it
-                    }
-                )
+                val prev = st.skus.firstOrNull { it.id == editId }
+                val targetQty = editedQty?.let { max(0, it) } ?: (prev?.currentQty ?: 0)
+                val updatedSkus = st.skus.map {
+                    if (it.id == editId) {
+                        skuData.copy(
+                            id = it.id,
+                            skuCode = it.skuCode,
+                            barcode = barcode,
+                            currentQty = targetQty,
+                        )
+                    } else it
+                }
+                if (prev != null && targetQty != prev.currentQty) {
+                    val (ledId, s1) = allocId(st)
+                    val entry = LedgerEntry(
+                        id = ledId,
+                        skuId = prev.id,
+                        skuCode = prev.skuCode,
+                        skuName = skuData.name.trim(),
+                        movementType = "ADJUST",
+                        qtyBefore = prev.currentQty,
+                        qtyChange = targetQty - prev.currentQty,
+                        qtyAfter = targetQty,
+                        unitCost = skuData.costPrice,
+                        ref = "EDIT-${prev.skuCode}",
+                        reason = "Manual quantity edit",
+                        createdAt = FormatUtils.nowStr(),
+                    )
+                    s1.copy(skus = updatedSkus, ledger = s1.ledger + entry)
+                } else {
+                    st.copy(skus = updatedSkus)
+                }
             }
             emitToast("Product updated")
         } else {
             if (st0.skus.any { it.skuCode.equals(code, ignoreCase = true) }) {
                 return "SKU code already exists."
             }
-            if (barcode.isNotEmpty() && st0.skus.any { it.barcode == barcode }) {
+            if (normBarcode.isNotEmpty() && st0.skus.any { normalizeBarcode(it.barcode) == normBarcode }) {
                 return "Barcode already exists."
             }
             val finalOpen = if (skuData.trackSerial && skuData.serials.isNotEmpty()) {
@@ -954,7 +1082,7 @@ class StockPulseViewModel(
             } else max(0, openingQty)
             commit { st ->
                 val (newId, s1) = allocId(st)
-                val sku = skuData.copy(id = newId, skuCode = code, currentQty = finalOpen)
+                val sku = skuData.copy(id = newId, skuCode = code, barcode = barcode, currentQty = finalOpen)
                 val ledger = s1.ledger.toMutableList()
                 var s2 = s1
                 if (finalOpen > 0) {
@@ -1185,11 +1313,14 @@ class StockPulseViewModel(
     }
 
     fun quickCount(stId: Int, code: String) {
-        val q = code.trim().lowercase()
-        if (q.isEmpty()) return
+        val raw = code.trim().lowercase()
+        val norm = normalizeBarcode(code)
+        if (raw.isEmpty()) return
         val session = _uiState.value.appState.stockTakes.firstOrNull { it.id == stId } ?: return
         val item = session.items.firstOrNull {
-            it.skuCode.lowercase() == q || it.barcode.lowercase() == q
+            it.skuCode.trim().lowercase() == raw ||
+                it.barcode.trim().lowercase() == raw ||
+                (norm.isNotEmpty() && (normalizeBarcode(it.barcode) == norm || normalizeBarcode(it.skuCode) == norm))
         }
         if (item == null) {
             emitToast("Not found: $code")
@@ -1470,8 +1601,15 @@ class StockPulseViewModel(
         printMode: String,
         currency: String,
         pin: String,
+        staffNamesRaw: String = "",
     ): String? {
         if (!pin.matches(Regex("^\\d{4}$"))) return "4-digit PIN required."
+        val staffList = staffNamesRaw
+            .split(",")
+            .map { it.trim().take(60) }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(30)
         commit { st ->
             st.copy(
                 shopName = shopName.trim().ifBlank { "StockPulse NG Store" },
@@ -1484,6 +1622,8 @@ class StockPulseViewModel(
                 printMode = printMode,
                 currency = currency,
                 pin = pin,
+                staffNames = staffList,
+                activeCashier = if (st.activeCashier in staffList || st.activeCashier == "Owner") st.activeCashier else "",
             )
         }
         dismissModal()

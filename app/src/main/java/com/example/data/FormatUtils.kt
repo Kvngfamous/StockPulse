@@ -125,6 +125,9 @@ object FormatUtils {
         lines.add(ReceiptLine("Receipt: ${sale.ref}"))
         lines.add(ReceiptLine("Date:    ${sale.createdAt}"))
         lines.add(ReceiptLine("Cust:    ${sale.custName}"))
+        if (sale.cashierName.isNotBlank()) {
+            lines.add(ReceiptLine("Sold by: ${sale.cashierName}"))
+        }
         lines.add(ReceiptLine(sep))
         for (i in sale.items) {
             val serialPart = if (i.serial.isNotBlank()) " #${i.serial}" else ""
@@ -203,11 +206,11 @@ object FormatUtils {
     }
 
     fun buildTaxCsv(state: AppState): String {
-        val sb = StringBuilder("Date,Receipt,Customer,Method,Subtotal,VAT,Total,COGS,GrossProfit\n")
+        val sb = StringBuilder("Date,Receipt,Customer,SoldBy,Method,Subtotal,VAT,Total,COGS,GrossProfit\n")
         for (s in state.sales) {
             val sub = if (s.subtotal > 0) s.subtotal else s.total
             sb.append(
-                "${s.createdAt},${s.ref},\"${s.custName.replace("\"", "\"\"")}\",${s.method}," +
+                "${s.createdAt},${s.ref},\"${s.custName.replace("\"", "\"\"")}\",\"${s.cashierName.replace("\"", "\"\"")}\",${s.method}," +
                     "${"%.2f".format(sub)},${"%.2f".format(s.vatTotal)},${"%.2f".format(s.total)}," +
                     "${"%.2f".format(s.costTotal)},${"%.2f".format(sub - s.costTotal)}\n"
             )

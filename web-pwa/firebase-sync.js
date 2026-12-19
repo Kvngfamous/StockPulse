@@ -1,0 +1,781 @@
+// StockPulse NG — Real-time Firebase Sync Engine
+// 100% schema & security-rule parity with Android FirestoreRepository.kt + firestore.rules
+
+import { initializeApp, getApps, deleteApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  signOut as fbSignOut,
+  onAuthStateChanged,
+} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+import {
+  getFirestore,
+  doc,
+  collection,
+  getDoc,
+  setDoc,
+  updateDoc,
+  writeBatch,
+  onSnapshot,
+  serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+
+const MAX_BATCH_OPS = 450;
+
+const VALID_METHODS = new Set(['CASH', 'TRANSFER', 'POS', 'POS_PUSH', 'WALLET', 'CREDIT', 'SPLIT']);
+const VALID_LANGS = new Set(['en', 'ig', 'ha', 'yo']);
+const VALID_PRINT = new Set(['BROWSER', 'RAWBT', 'BLUETOOTH']);
+const VALID_ST_STATUS = new Set(['DRAFT', 'COUNTED', 'RECONCILED']);
+
+const safeStr = (v, max = 160, fallback = '') => String(v ?? fallback).slice(0, max);
+const safePin = (v) => (/^\d{4}$/.test(String(v || '')) ? String(v) : '1234');
+const safeCurrency = (v) => (v === '$' || v === '₦' ? v : '₦');
+const safeLang = (v) => (VALID_LANGS.has(v) ? v : 'en');
+const safePrint = (v) => (VALID_PRINT.has(v) ? v : 'BROWSER');
+const safeMethod = (v) => (VALID_METHODS.has(v) ? v : 'CASH');
+const safeInt = (v, min = 0, max = 2147483647) => {
+  const n = Math.floor(Number(v) || 0);
+  return Math.max(min, Math.min(max, n));
+};
+const safeNum = (v, min = 0) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(min, n) : min;
+};
+
+export function emptyAppState() {
+  return {
+    shopName: 'StockPulse NG Store',
+    ownerPhone: '',
+    bankInfo: '',
+    bridgeUrl: '',
+    currency: '₦',
+    printMode: 'BROWSER',
+    lang: 'en',
+    enableVat: false,
+    vatRate: 7.5,
+    pin: '1234',
+    sellerMode: false,
+    nextId: 1,
+    activeStockTakeId: null,
+    staffNames: [],
+    activeCashier: '',
+    skus: [],
+    sales: [],
+    customers: [],
+    suppliers: [],
+    expenses: [],
+    cashback: [],
+    dayCloses: [],
+    stockTakes: [],
+    ledger: [],
+  };
+}
+
+function profileChanged(a, b) {
+  return (
+    a.shopName !== b.shopName ||
+    a.ownerPhone !== b.ownerPhone ||
+    a.bankInfo !== b.bankInfo ||
+    a.bridgeUrl !== b.bridgeUrl ||
+    a.currency !== b.currency ||
+    a.printMode !== b.printMode ||
+    a.lang !== b.lang ||
+    Boolean(a.enableVat) !== Boolean(b.enableVat) ||
+    Number(a.vatRate) !== Number(b.vatRate) ||
+    a.pin !== b.pin ||
+    Boolean(a.sellerMode) !== Boolean(b.sellerMode) ||
+    Number(a.nextId) !== Number(b.nextId) ||
+    (a.activeStockTakeId ?? null) !== (b.activeStockTakeId ?? null) ||
+    JSON.stringify(a.staffNames || []) !== JSON.stringify(b.staffNames || []) ||
+    (a.activeCashier || '') !== (b.activeCashier || '')
+  );
+}
+
+function profileMutableMap(st) {
+  const staffNames = Array.isArray(st.staffNames)
+    ? st.staffNames.map((s) => safeStr(String(s).trim(), 60)).filter(Boolean).slice(0, 30)
+    : [];
+  const map = {
+    shopName: safeStr((st.shopName || '').trim() || 'StockPulse NG Store', 120),
+    ownerPhone: safeStr(st.ownerPhone, 40),
+    bankInfo: safeStr(st.bankInfo, 200),
+    bridgeUrl: safeStr(st.bridgeUrl, 300),
+    currency: safeCurrency(st.currency),
+    printMode: safePrint(st.printMode),
+    lang: safeLang(st.lang),
+    enableVat: Boolean(st.enableVat),
+    vatRate: Math.max(0, Math.min(50, safeNum(st.vatRate, 0))),
+    pin: safePin(st.pin),
+    sellerMode: Boolean(st.sellerMode),
+    nextId: safeInt(st.nextId, 1),
+    activeStockTakeId: st.activeStockTakeId == null ? null : safeInt(st.activeStockTakeId, 1),
+    staffNames,
+    activeCashier: safeStr((st.activeCashier || '').trim(), 60),
+    updatedAt: serverTimestamp(),
+  };
+  return map;
+}
+
+function skuMutableMap(s) {
+  const rawPhoto = String(s.photoBase64 || '').replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+  return {
+    barcode: safeStr(s.barcode, 128),
+    name: safeStr((s.name || '').trim() || 'Item', 160),
+    category: safeStr((s.category || '').trim() || 'General', 80),
+    shelf: safeStr(s.shelf, 80),
+    unit: safeStr((s.unit || '').trim() || 'pcs', 40),
+    bulkUnit: safeStr(s.bulkUnit || 'carton', 40),
+    packSize: safeInt(s.packSize, 1, 100000),
+    costPrice: safeNum(s.costPrice, 0),
+    sellingPrice: safeNum(s.sellingPrice, 0),
+    wholesalePrice: safeNum(s.wholesalePrice, 0),
+    vipPrice: safeNum(s.vipPrice, 0),
+    minPrice: safeNum(s.minPrice, 0),
+    bulkPrice: safeNum(s.bulkPrice, 0),
+    reorderLevel: safeInt(s.reorderLevel, 0),
+    expiryDate: safeStr(s.expiryDate, 20),
+    taxable: Boolean(s.taxable),
+    hasEmpty: Boolean(s.hasEmpty),
+    trackSerial: Boolean(s.trackSerial),
+    serials: Array.isArray(s.serials) ? s.serials.map((x) => String(x)).slice(0, 500) : [],
+    currentQty: safeInt(s.currentQty, 0),
+    photoBase64: rawPhoto.slice(0, 45000),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function skuCreateMap(s) {
+  const id = safeInt(s.localId ?? s.id, 1);
+  return {
+    ...skuMutableMap(s),
+    localId: id,
+    skuCode: safeStr((s.skuCode || '').trim() || `SKU-${id}`, 64),
+    createdAt: serverTimestamp(),
+  };
+}
+
+function saleCreateMap(s) {
+  const id = safeInt(s.localId ?? s.id, 1);
+  const items = (s.items || []).slice(0, 200).map((c) => ({
+    skuId: safeInt(c.skuId, 0),
+    skuCode: String(c.skuCode || ''),
+    name: String(c.name || ''),
+    mode: c.mode === 'BULK' ? 'BULK' : 'UNIT',
+    unitLabel: String(c.unitLabel || 'pcs'),
+    multiplier: safeInt(c.multiplier, 1),
+    qty: safeInt(c.qty, 1),
+    unitPrice: safeNum(c.unitPrice, 0),
+    basePrice: safeNum(c.basePrice, 0),
+    minPrice: safeNum(c.minPrice, 0),
+    baseCost: safeNum(c.baseCost, 0),
+    taxable: Boolean(c.taxable),
+    hasEmpty: Boolean(c.hasEmpty),
+    trackSerial: Boolean(c.trackSerial),
+    serial: String(c.serial || ''),
+  }));
+  return {
+    localId: id,
+    ref: safeStr(s.ref || `INV-${id}`, 64),
+    items,
+    subtotal: safeNum(s.subtotal, 0),
+    vatTotal: safeNum(s.vatTotal, 0),
+    total: safeNum(s.total, 0),
+    costTotal: safeNum(s.costTotal, 0),
+    method: safeMethod(s.method),
+    paidCash: safeNum(s.paidCash, 0),
+    paidBank: safeNum(s.paidBank, 0),
+    paidWallet: safeNum(s.paidWallet, 0),
+    creditAmt: safeNum(s.creditAmt, 0),
+    custId: safeInt(s.custId, 0),
+    custName: safeStr((s.custName || '').trim() || 'Walk-in Customer', 160),
+    custPhone: safeStr(s.custPhone, 40),
+    cashierName: safeStr((s.cashierName || '').trim(), 60),
+    createdAtStr: safeStr(s.createdAtStr ?? s.createdAt, 40),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function customerMutableMap(c) {
+  return {
+    name: safeStr((c.name || '').trim() || 'Customer', 160),
+    phone: safeStr(c.phone, 40),
+    totalBought: safeNum(c.totalBought, 0),
+    totalPaid: safeNum(c.totalPaid, 0),
+    balance: safeNum(c.balance, 0),
+    wallet: safeNum(c.wallet, 0),
+    emptiesOwed: safeInt(c.emptiesOwed, 0),
+    layawayNote: safeStr(c.layawayNote, 200),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function customerCreateMap(c) {
+  return {
+    ...customerMutableMap(c),
+    localId: safeInt(c.localId ?? c.id, 1),
+    createdAt: serverTimestamp(),
+  };
+}
+
+function supplierMutableMap(sp) {
+  return {
+    name: safeStr((sp.name || '').trim() || 'Supplier', 160),
+    phone: safeStr(sp.phone, 40),
+    balance: safeNum(sp.balance, 0),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function supplierCreateMap(sp) {
+  return {
+    ...supplierMutableMap(sp),
+    localId: safeInt(sp.localId ?? sp.id, 1),
+    createdAt: serverTimestamp(),
+  };
+}
+
+function expenseCreateMap(ex) {
+  const id = safeInt(ex.localId ?? ex.id, 1);
+  return {
+    localId: id,
+    desc: safeStr((ex.desc || '').trim() || 'Expense', 240),
+    amount: Math.max(0.01, safeNum(ex.amount, 0.01)),
+    fromTill: Boolean(ex.fromTill),
+    createdAtStr: safeStr(ex.createdAtStr ?? ex.createdAt, 40),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function cashbackCreateMap(cb) {
+  const id = safeInt(cb.localId ?? cb.id, 1);
+  return {
+    localId: id,
+    type: cb.type === 'DEPOSIT' ? 'DEPOSIT' : 'WITHDRAWAL',
+    amount: safeNum(cb.amount, 0),
+    fee: safeNum(cb.fee, 0),
+    feeInCash: Boolean(cb.feeInCash),
+    createdAtStr: safeStr(cb.createdAtStr ?? cb.createdAt, 40),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function dayCloseCreateMap(dc) {
+  const id = safeInt(dc.localId ?? dc.id, 1);
+  return {
+    localId: id,
+    expected: Number(dc.expected) || 0,
+    counted: Number(dc.counted) || 0,
+    diff: Number(dc.diff) || 0,
+    createdAtStr: safeStr(dc.createdAtStr ?? dc.createdAt, 40),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function stockTakeItemsToArray(items) {
+  return (items || []).slice(0, 500).map((it) => {
+    const out = {
+      skuId: safeInt(it.skuId, 0),
+      skuCode: String(it.skuCode || ''),
+      barcode: String(it.barcode || ''),
+      name: String(it.name || ''),
+      unit: String(it.unit || 'pcs'),
+      unitCost: safeNum(it.unitCost, 0),
+      systemQty: safeInt(it.systemQty, 0),
+      reasonCode: String(it.reasonCode || ''),
+    };
+    if (it.countedQty !== null && it.countedQty !== undefined && it.countedQty !== '') {
+      out.countedQty = safeInt(it.countedQty, 0);
+    }
+    if (it.recSysQty !== null && it.recSysQty !== undefined) {
+      out.recSysQty = safeInt(it.recSysQty, 0);
+    }
+    return out;
+  });
+}
+
+function stockTakeCreateMap(st) {
+  const id = safeInt(st.localId ?? st.id, 1);
+  return {
+    localId: id,
+    refCode: safeStr(st.refCode || `ST-${id}`, 64),
+    title: safeStr((st.title || '').trim() || 'Shelf Count', 160),
+    scope: safeStr((st.scope || '').trim() || 'All', 80),
+    status: VALID_ST_STATUS.has(st.status) ? st.status : 'DRAFT',
+    createdAtStr: safeStr(st.createdAtStr ?? st.createdAt, 40),
+    items: stockTakeItemsToArray(st.items),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function stockTakeUpdateMap(st) {
+  return {
+    status: VALID_ST_STATUS.has(st.status) ? st.status : 'DRAFT',
+    items: stockTakeItemsToArray(st.items),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function ledgerCreateMap(lg) {
+  const id = safeInt(lg.localId ?? lg.id, 1);
+  const out = {
+    localId: id,
+    movementType: safeStr((lg.movementType || '').trim() || 'ENTRY', 40),
+    ref: safeStr(lg.ref, 160),
+    reason: safeStr(lg.reason, 300),
+    createdAtStr: safeStr(lg.createdAtStr ?? lg.createdAt, 40),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  if (lg.skuId != null) out.skuId = safeInt(lg.skuId, 0);
+  if (lg.skuCode != null) out.skuCode = safeStr(lg.skuCode, 64);
+  if (lg.skuName != null) out.skuName = safeStr(lg.skuName, 160);
+  if (lg.qtyBefore != null) out.qtyBefore = Math.trunc(Number(lg.qtyBefore) || 0);
+  if (lg.qtyChange != null) out.qtyChange = Math.trunc(Number(lg.qtyChange) || 0);
+  if (lg.qtyAfter != null) out.qtyAfter = Math.trunc(Number(lg.qtyAfter) || 0);
+  if (lg.unitCost != null) out.unitCost = Number(lg.unitCost) || 0;
+  if (lg.amount != null) out.amount = Number(lg.amount) || 0;
+  if (lg.method != null) out.method = safeStr(lg.method, 40);
+  return out;
+}
+
+// Normalizers for incoming Firestore snapshots
+function readProfile(d) {
+  return {
+    shopName: d.shopName || 'StockPulse NG Store',
+    ownerPhone: d.ownerPhone || '',
+    bankInfo: d.bankInfo || '',
+    bridgeUrl: d.bridgeUrl || '',
+    currency: safeCurrency(d.currency),
+    printMode: safePrint(d.printMode),
+    lang: safeLang(d.lang),
+    enableVat: Boolean(d.enableVat),
+    vatRate: Number.isFinite(Number(d.vatRate)) ? Number(d.vatRate) : 7.5,
+    pin: safePin(d.pin),
+    sellerMode: Boolean(d.sellerMode),
+    nextId: Math.max(1, Number(d.nextId) || 1),
+    activeStockTakeId: d.activeStockTakeId != null ? Number(d.activeStockTakeId) : null,
+    staffNames: Array.isArray(d.staffNames) ? d.staffNames.filter((x) => typeof x === 'string') : [],
+    activeCashier: d.activeCashier || '',
+  };
+}
+
+function readSku(docSnap) {
+  const d = docSnap.data();
+  const id = Number(d.localId ?? docSnap.id) || 0;
+  if (id <= 0) return null;
+  return {
+    id,
+    localId: id,
+    skuCode: d.skuCode || `SKU-${id}`,
+    barcode: d.barcode || '',
+    name: d.name || '',
+    category: d.category || 'General',
+    shelf: d.shelf || '',
+    unit: d.unit || 'pcs',
+    bulkUnit: d.bulkUnit || 'carton',
+    packSize: Math.max(1, Number(d.packSize) || 1),
+    costPrice: Number(d.costPrice) || 0,
+    sellingPrice: Number(d.sellingPrice) || 0,
+    wholesalePrice: Number(d.wholesalePrice) || 0,
+    vipPrice: Number(d.vipPrice) || 0,
+    minPrice: Number(d.minPrice) || 0,
+    bulkPrice: Number(d.bulkPrice) || 0,
+    reorderLevel: Number(d.reorderLevel) ?? 5,
+    expiryDate: d.expiryDate || '',
+    taxable: Boolean(d.taxable),
+    hasEmpty: Boolean(d.hasEmpty),
+    trackSerial: Boolean(d.trackSerial),
+    serials: Array.isArray(d.serials) ? d.serials.filter((x) => typeof x === 'string') : [],
+    currentQty: Number(d.currentQty) || 0,
+    photoBase64: d.photoBase64 || '',
+  };
+}
+
+function readSale(docSnap) {
+  const d = docSnap.data();
+  const id = Number(d.localId ?? docSnap.id) || 0;
+  if (id <= 0) return null;
+  return {
+    id,
+    localId: id,
+    ref: d.ref || `INV-${id}`,
+    items: Array.isArray(d.items) ? d.items : [],
+    subtotal: Number(d.subtotal) || 0,
+    vatTotal: Number(d.vatTotal) || 0,
+    total: Number(d.total) || 0,
+    costTotal: Number(d.costTotal) || 0,
+    method: d.method || 'CASH',
+    paidCash: Number(d.paidCash) || 0,
+    paidBank: Number(d.paidBank) || 0,
+    paidWallet: Number(d.paidWallet) || 0,
+    creditAmt: Number(d.creditAmt) || 0,
+    custId: Number(d.custId) || 0,
+    custName: d.custName || 'Walk-in Customer',
+    custPhone: d.custPhone || '',
+    cashierName: d.cashierName || '',
+    createdAt: d.createdAtStr || '',
+    createdAtStr: d.createdAtStr || '',
+  };
+}
+
+function readCustomer(docSnap) {
+  const d = docSnap.data();
+  const id = Number(d.localId ?? docSnap.id) || 0;
+  if (id <= 0) return null;
+  return {
+    id,
+    localId: id,
+    name: d.name || '',
+    phone: d.phone || '',
+    totalBought: Number(d.totalBought) || 0,
+    totalPaid: Number(d.totalPaid) || 0,
+    balance: Number(d.balance) || 0,
+    wallet: Number(d.wallet) || 0,
+    emptiesOwed: Number(d.emptiesOwed) || 0,
+    layawayNote: d.layawayNote || '',
+  };
+}
+
+function readSupplier(docSnap) {
+  const d = docSnap.data();
+  const id = Number(d.localId ?? docSnap.id) || 0;
+  if (id <= 0) return null;
+  return {
+    id,
+    localId: id,
+    name: d.name || '',
+    phone: d.phone || '',
+    balance: Number(d.balance) || 0,
+  };
+}
+
+function readExpense(docSnap) {
+  const d = docSnap.data();
+  const id = Number(d.localId ?? docSnap.id) || 0;
+  if (id <= 0) return null;
+  return {
+    id,
+    localId: id,
+    desc: d.desc || '',
+    amount: Number(d.amount) || 0,
+    fromTill: Boolean(d.fromTill ?? true),
+    createdAt: d.createdAtStr || '',
+    createdAtStr: d.createdAtStr || '',
+  };
+}
+
+function readCashback(docSnap) {
+  const d = docSnap.data();
+  const id = Number(d.localId ?? docSnap.id) || 0;
+  if (id <= 0) return null;
+  return {
+    id,
+    localId: id,
+    type: d.type || 'WITHDRAWAL',
+    amount: Number(d.amount) || 0,
+    fee: Number(d.fee) || 0,
+    feeInCash: Boolean(d.feeInCash ?? true),
+    createdAt: d.createdAtStr || '',
+    createdAtStr: d.createdAtStr || '',
+  };
+}
+
+function readDayClose(docSnap) {
+  const d = docSnap.data();
+  const id = Number(d.localId ?? docSnap.id) || 0;
+  if (id <= 0) return null;
+  return {
+    id,
+    localId: id,
+    expected: Number(d.expected) || 0,
+    counted: Number(d.counted) || 0,
+    diff: Number(d.diff) || 0,
+    createdAt: d.createdAtStr || '',
+    createdAtStr: d.createdAtStr || '',
+  };
+}
+
+function readStockTake(docSnap) {
+  const d = docSnap.data();
+  const id = Number(d.localId ?? docSnap.id) || 0;
+  if (id <= 0) return null;
+  return {
+    id,
+    localId: id,
+    refCode: d.refCode || `ST-${id}`,
+    title: d.title || 'Shelf Count',
+    scope: d.scope || 'All',
+    status: d.status || 'DRAFT',
+    createdAt: d.createdAtStr || '',
+    createdAtStr: d.createdAtStr || '',
+    items: Array.isArray(d.items) ? d.items : [],
+  };
+}
+
+function readLedger(docSnap) {
+  const d = docSnap.data();
+  const id = Number(d.localId ?? docSnap.id) || 0;
+  if (id <= 0) return null;
+  return {
+    id,
+    localId: id,
+    skuId: d.skuId != null ? Number(d.skuId) : null,
+    skuCode: d.skuCode ?? null,
+    skuName: d.skuName ?? null,
+    movementType: d.movementType || '',
+    qtyBefore: d.qtyBefore != null ? Number(d.qtyBefore) : null,
+    qtyChange: d.qtyChange != null ? Number(d.qtyChange) : null,
+    qtyAfter: d.qtyAfter != null ? Number(d.qtyAfter) : null,
+    unitCost: d.unitCost != null ? Number(d.unitCost) : null,
+    amount: d.amount != null ? Number(d.amount) : null,
+    method: d.method ?? null,
+    ref: d.ref || '',
+    reason: d.reason || '',
+    createdAt: d.createdAtStr || '',
+    createdAtStr: d.createdAtStr || '',
+  };
+}
+
+export class FirebaseSyncClient {
+  constructor() {
+    this.app = null;
+    this.auth = null;
+    this.db = null;
+    this.unsubs = [];
+    this.initializedConfigKey = '';
+  }
+
+  async init(cfg) {
+    const key = `${cfg.projectId}|${cfg.apiKey}|${cfg.appId}|${cfg.databaseId}`;
+    if (this.app && this.initializedConfigKey === key) return;
+    this.stopListeners();
+    if (this.app) {
+      try {
+        await deleteApp(this.app);
+      } catch (_) {}
+      this.app = null;
+    }
+    const existing = getApps().find((a) => a.name === 'stockpulse-ng');
+    this.app = existing || initializeApp({
+      apiKey: cfg.apiKey,
+      authDomain: cfg.authDomain,
+      projectId: cfg.projectId,
+      storageBucket: cfg.storageBucket,
+      messagingSenderId: cfg.messagingSenderId,
+      appId: cfg.appId,
+    }, 'stockpulse-ng');
+    this.auth = getAuth(this.app);
+    // Critical: bind to the EXACT named Firestore database shared with Android
+    this.db = getFirestore(this.app, cfg.databaseId);
+    this.initializedConfigKey = key;
+    try {
+      await getRedirectResult(this.auth);
+    } catch (_) {}
+  }
+
+  watchAuth(callback) {
+    if (!this.auth) return () => {};
+    return onAuthStateChanged(this.auth, callback);
+  }
+
+  async signInWithGoogle() {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const isStandaloneIOS = window.navigator.standalone === true ||
+      window.matchMedia('(display-mode: standalone)').matches;
+    try {
+      if (isStandaloneIOS) {
+        await signInWithRedirect(this.auth, provider);
+        return null;
+      }
+      const res = await signInWithPopup(this.auth, provider);
+      return res.user;
+    } catch (err) {
+      if (
+        err?.code === 'auth/popup-blocked' ||
+        err?.code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        await signInWithRedirect(this.auth, provider);
+        return null;
+      }
+      throw err;
+    }
+  }
+
+  async signOut() {
+    this.stopListeners();
+    if (this.auth) await fbSignOut(this.auth);
+  }
+
+  stopListeners() {
+    this.unsubs.forEach((u) => {
+      try { u(); } catch (_) {}
+    });
+    this.unsubs = [];
+  }
+
+  async ensureProfile(userId) {
+    const ref = doc(this.db, 'users', userId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        userId,
+        ...profileMutableMap(emptyAppState()),
+        createdAt: serverTimestamp(),
+      });
+    }
+  }
+
+  subscribeAppState(userId, onState, onError) {
+    this.stopListeners();
+    const parts = {
+      profile: null,
+      skus: [],
+      sales: [],
+      customers: [],
+      suppliers: [],
+      expenses: [],
+      cashback: [],
+      dayCloses: [],
+      stockTakes: [],
+      ledger: [],
+    };
+    let loadedCount = 0;
+    const seen = new Set();
+
+    const emit = (partKey) => {
+      seen.add(partKey);
+      loadedCount = seen.size;
+      const base = parts.profile || emptyAppState();
+      const maxId = Math.max(
+        0,
+        ...parts.skus.map((x) => x.id),
+        ...parts.sales.map((x) => x.id),
+        ...parts.customers.map((x) => x.id),
+        ...parts.suppliers.map((x) => x.id),
+        ...parts.expenses.map((x) => x.id),
+        ...parts.cashback.map((x) => x.id),
+        ...parts.dayCloses.map((x) => x.id),
+        ...parts.stockTakes.map((x) => x.id),
+        ...parts.ledger.map((x) => x.id)
+      );
+      onState({
+        ...base,
+        nextId: Math.max(base.nextId || 1, maxId + 1, 1),
+        skus: parts.skus,
+        sales: parts.sales,
+        customers: parts.customers,
+        suppliers: parts.suppliers,
+        expenses: parts.expenses,
+        cashback: parts.cashback,
+        dayCloses: parts.dayCloses,
+        stockTakes: parts.stockTakes,
+        ledger: parts.ledger,
+      }, loadedCount >= 10);
+    };
+
+    const userRef = doc(this.db, 'users', userId);
+    this.unsubs.push(onSnapshot(userRef, (snap) => {
+      parts.profile = snap.exists() ? readProfile(snap.data()) : emptyAppState();
+      emit('profile');
+    }, onError));
+
+    const bindCol = (name, reader, sorter) => {
+      const colRef = collection(this.db, 'users', userId, name);
+      this.unsubs.push(onSnapshot(colRef, (qs) => {
+        const list = qs.docs.map(reader).filter(Boolean);
+        list.sort(sorter);
+        parts[name] = list;
+        emit(name);
+      }, onError));
+    };
+
+    bindCol('skus', readSku, (a, b) => a.id - b.id);
+    bindCol('sales', readSale, (a, b) => b.id - a.id);
+    bindCol('customers', readCustomer, (a, b) => a.id - b.id);
+    bindCol('suppliers', readSupplier, (a, b) => a.id - b.id);
+    bindCol('expenses', readExpense, (a, b) => b.id - a.id);
+    bindCol('cashback', readCashback, (a, b) => b.id - a.id);
+    bindCol('dayCloses', readDayClose, (a, b) => b.id - a.id);
+    bindCol('stockTakes', readStockTake, (a, b) => b.id - a.id);
+    bindCol('ledger', readLedger, (a, b) => b.id - a.id);
+  }
+
+  async syncDelta(userId, oldState, newState) {
+    if (!this.auth?.currentUser || this.auth.currentUser.uid !== userId) {
+      throw new Error('Please sign in with Google to sync changes.');
+    }
+    const ops = [];
+    const userRef = doc(this.db, 'users', userId);
+
+    if (profileChanged(oldState, newState)) {
+      const snap = await getDoc(userRef);
+      if (!snap.exists()) {
+        await setDoc(userRef, {
+          userId,
+          ...profileMutableMap(newState),
+          createdAt: serverTimestamp(),
+        });
+      } else {
+        ops.push((b) => b.update(userRef, profileMutableMap(newState)));
+      }
+    }
+
+    const syncMutable = (colName, oldArr, newArr, createFn, updateFn, canUpdate = () => true) => {
+      const oldMap = new Map((oldArr || []).map((x) => [x.id, x]));
+      for (const item of newArr || []) {
+        const ref = doc(this.db, 'users', userId, colName, String(item.id));
+        const prev = oldMap.get(item.id);
+        if (!prev) {
+          ops.push((b) => b.set(ref, createFn(item)));
+        } else if (JSON.stringify(prev) !== JSON.stringify(item) && canUpdate(prev, item)) {
+          ops.push((b) => b.update(ref, updateFn(item)));
+        }
+      }
+    };
+
+    syncMutable('skus', oldState.skus, newState.skus, skuCreateMap, skuMutableMap);
+    syncMutable('customers', oldState.customers, newState.customers, customerCreateMap, customerMutableMap);
+    syncMutable('suppliers', oldState.suppliers, newState.suppliers, supplierCreateMap, supplierMutableMap);
+    syncMutable(
+      'stockTakes',
+      oldState.stockTakes,
+      newState.stockTakes,
+      stockTakeCreateMap,
+      stockTakeUpdateMap,
+      (prev) => prev.status !== 'RECONCILED'
+    );
+
+    const syncImmutable = (colName, oldArr, newArr, createFn, guard = () => true) => {
+      const oldIds = new Set((oldArr || []).map((x) => x.id));
+      for (const item of newArr || []) {
+        if (!oldIds.has(item.id) && guard(item)) {
+          const ref = doc(this.db, 'users', userId, colName, String(item.id));
+          ops.push((b) => b.set(ref, createFn(item)));
+        }
+      }
+    };
+
+    syncImmutable('sales', oldState.sales, newState.sales, saleCreateMap, (s) => (s.items || []).length > 0);
+    syncImmutable('expenses', oldState.expenses, newState.expenses, expenseCreateMap);
+    syncImmutable('cashback', oldState.cashback, newState.cashback, cashbackCreateMap);
+    syncImmutable('dayCloses', oldState.dayCloses, newState.dayCloses, dayCloseCreateMap);
+    syncImmutable('ledger', oldState.ledger, newState.ledger, ledgerCreateMap);
+
+    if (ops.length === 0) return;
+
+    for (let i = 0; i < ops.length; i += MAX_BATCH_OPS) {
+      const batch = writeBatch(this.db);
+      for (const fn of ops.slice(i, i + MAX_BATCH_OPS)) fn(batch);
+      await batch.commit();
+    }
+  }
+}

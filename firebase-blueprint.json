@@ -19,6 +19,8 @@
         "sellerMode": { "type": "boolean", "description": "Whether Seller Mode is currently active." },
         "nextId": { "type": "integer", "description": "Monotonic numeric ID counter for local references." },
         "activeStockTakeId": { "type": "integer", "description": "Optional currently selected stock take ID." },
+        "staffNames": { "type": "array", "description": "Optional list of staff/cashier names." },
+        "activeCashier": { "type": "string", "description": "Optional currently active cashier name." },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
       },
@@ -51,6 +53,7 @@
         "trackSerial": { "type": "boolean" },
         "serials": { "type": "array", "description": "Bounded list of in-stock IMEI/serial numbers." },
         "currentQty": { "type": "integer" },
+        "photoBase64": { "type": "string", "description": "Optional small compressed JPEG thumbnail encoded as Base64." },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
       },
@@ -76,6 +79,7 @@
         "custId": { "type": "integer" },
         "custName": { "type": "string" },
         "custPhone": { "type": "string" },
+        "cashierName": { "type": "string", "description": "Optional name of staff/cashier who completed the sale." },
         "createdAtStr": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }

@@ -73,6 +73,7 @@ data class SkuItem(
     val trackSerial: Boolean = false,
     val serials: List<String> = emptyList(),
     val currentQty: Int = 0,
+    val photoBase64: String = "",
 )
 
 data class CartLine(
@@ -109,6 +110,7 @@ data class SaleRecord(
     val custId: Int = 0,
     val custName: String = "Walk-in Customer",
     val custPhone: String = "",
+    val cashierName: String = "",
     val createdAt: String = "",
 )
 
@@ -219,6 +221,8 @@ data class AppState(
     val stockTakes: List<StockTakeSession> = emptyList(),
     val ledger: List<LedgerEntry> = emptyList(),
     val activeStockTakeId: Int? = null,
+    val staffNames: List<String> = emptyList(),
+    val activeCashier: String = "",
 )
 
 data class StockRemainingInfo(

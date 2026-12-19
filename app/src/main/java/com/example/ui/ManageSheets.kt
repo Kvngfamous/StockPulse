@@ -38,8 +38,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import com.example.data.AppLang
 import com.example.data.FormatUtils
+import com.example.data.ImageUtils
 import com.example.data.SkuItem
 import com.example.ui.theme.StockPulseColors
 import com.example.viewmodel.ActiveModal
@@ -59,7 +74,7 @@ fun SkuFormSheet(
     val st = ui.appState
     val existing = editId?.let { id -> st.skus.firstOrNull { it.id == id } }
     var code by remember(editId) { mutableStateOf(existing?.skuCode ?: "SKU-${(st.skus.size + 1).toString().padStart(3, '0')}") }
-    var barcode by remember(editId) { mutableStateOf(existing?.barcode ?: prefillBarcode) }
+    var barcode by remember(editId, prefillBarcode) { mutableStateOf(existing?.barcode ?: prefillBarcode) }
     var name by remember(editId) { mutableStateOf(existing?.name.orEmpty()) }
     var category by remember(editId) { mutableStateOf(existing?.category ?: "General") }
     var shelf by remember(editId) { mutableStateOf(existing?.shelf.orEmpty()) }
@@ -73,13 +88,55 @@ fun SkuFormSheet(
     var minPrice by remember(editId) { mutableStateOf(existing?.minPrice?.let { if (it == 0.0) "0" else it.toString() } ?: "0") }
     var bulkPrice by remember(editId) { mutableStateOf(existing?.bulkPrice?.let { if (it == 0.0) "0" else it.toString() } ?: "0") }
     var reorder by remember(editId) { mutableStateOf((existing?.reorderLevel ?: 5).toString()) }
-    var openQty by remember(editId) { mutableStateOf("0") }
+    var openQty by remember(editId) { mutableStateOf("") }
+    var editQty by remember(editId, existing?.currentQty) { mutableStateOf((existing?.currentQty ?: 0).toString()) }
     var expiry by remember(editId) { mutableStateOf(existing?.expiryDate.orEmpty()) }
     var taxable by remember(editId) { mutableStateOf(existing?.taxable ?: false) }
     var hasEmpty by remember(editId) { mutableStateOf(existing?.hasEmpty ?: false) }
     var trackSerial by remember(editId) { mutableStateOf(existing?.trackSerial ?: false) }
     var serialsText by remember(editId) { mutableStateOf(existing?.serials?.joinToString("\n").orEmpty()) }
+    var photoBase64 by remember(editId) { mutableStateOf(existing?.photoBase64.orEmpty()) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var showBarcodeScanner by remember { mutableStateOf(false) }
+    var showCameraCapture by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val encoded = ImageUtils.compressUriToBase64(context, uri)
+            if (encoded != null) {
+                photoBase64 = encoded
+                errorMsg = null
+            } else {
+                errorMsg = "Could not load that image. Please try another photo."
+            }
+        }
+    }
+
+    if (showBarcodeScanner) {
+        BarcodeScannerDialog(
+            title = "Scan Product Barcode",
+            subtitle = "Point camera at the barcode to fill this product field",
+            onScanned = { scanned ->
+                barcode = scanned
+                showBarcodeScanner = false
+            },
+            onDismiss = { showBarcodeScanner = false },
+        )
+    }
+
+    if (showCameraCapture) {
+        PhotoCaptureDialog(
+            title = "Snap Product Photo",
+            onCaptured = { encoded ->
+                photoBase64 = encoded
+                errorMsg = null
+                showCameraCapture = false
+            },
+            onDismiss = { showCameraCapture = false },
+        )
+    }
 
     ModalBottomSheet(
         onDismissRequest = { viewModel.dismissModal() },
@@ -100,6 +157,70 @@ fun SkuFormSheet(
             )
             errorMsg?.let { Text(it, color = StockPulseColors.extended.danger, style = MaterialTheme.typography.bodyMedium) }
 
+            SpCard(
+                containerColor = StockPulseColors.extended.surfaceAlt,
+                contentPadding = PaddingValues(10.dp),
+            ) {
+                val previewBitmap = remember(photoBase64) {
+                    ImageUtils.decodeBase64ToImageBitmap(photoBase64)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (previewBitmap != null) {
+                        Image(
+                            bitmap = previewBitmap,
+                            contentDescription = "Product photo preview",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(RoundedCornerShape(10.dp)),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Product Photo (Optional)", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Shows on Sell tiles so staff recognize items faster.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = StockPulseColors.extended.mutedText,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SpActionButton(
+                        text = "Take Photo",
+                        icon = Icons.Filled.CameraAlt,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        onClick = { showCameraCapture = true },
+                        modifier = Modifier.weight(1f).testTag("sku_take_photo_btn"),
+                    )
+                    SpActionButton(
+                        text = if (photoBase64.isBlank()) "Gallery" else "Change",
+                        icon = Icons.Filled.AddPhotoAlternate,
+                        outlined = true,
+                        onClick = {
+                            photoPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        modifier = Modifier.weight(1f).testTag("sku_pick_photo_btn"),
+                    )
+                }
+                if (photoBase64.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    SpActionButton(
+                        text = "Remove Photo",
+                        icon = Icons.Filled.DeleteOutline,
+                        outlined = true,
+                        onClick = { photoBase64 = "" },
+                        modifier = Modifier.fillMaxWidth().testTag("sku_remove_photo_btn"),
+                    )
+                }
+            }
+
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(
                     value = code,
@@ -107,14 +228,26 @@ fun SkuFormSheet(
                     enabled = existing == null,
                     label = { Text("SKU Code *") },
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(0.9f),
                 )
                 OutlinedTextField(
                     value = barcode,
                     onValueChange = { barcode = it },
                     label = { Text("Barcode") },
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { showBarcodeScanner = true },
+                            modifier = Modifier.testTag("sku_scan_barcode_btn"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.QrCodeScanner,
+                                contentDescription = "Scan barcode with camera",
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    },
+                    modifier = Modifier.weight(1.1f),
                 )
             }
             OutlinedTextField(
@@ -136,7 +269,7 @@ fun SkuFormSheet(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(value = cost, onValueChange = { cost = it }, label = { Text("Unit Cost (${st.currency})") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-                OutlinedTextField(value = sell, onValueChange = { sell = it }, label = { Text("Retail (${st.currency}) *") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                OutlinedTextField(value = sell, onValueChange = { sell = it }, label = { Text("Unit Price (${st.currency}) *") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(value = whole, onValueChange = { whole = it }, label = { Text("Wholesale") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
@@ -147,7 +280,25 @@ fun SkuFormSheet(
                 OutlinedTextField(value = bulkPrice, onValueChange = { bulkPrice = it }, label = { Text("Ctn Price") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
                 OutlinedTextField(value = reorder, onValueChange = { reorder = it }, label = { Text("Reorder At") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
                 if (existing == null) {
-                    OutlinedTextField(value = openQty, onValueChange = { openQty = it }, label = { Text("Opening") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    OutlinedTextField(
+                        value = openQty,
+                        onValueChange = { if (it.all { ch -> ch.isDigit() }) openQty = it },
+                        label = { Text("Opening Qty") },
+                        placeholder = { Text("0") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f).testTag("sku_opening_qty_input"),
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = editQty,
+                        onValueChange = { if (it.all { ch -> ch.isDigit() }) editQty = it },
+                        label = { Text("Stock Qty") },
+                        placeholder = { Text("0") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f).testTag("sku_edit_qty_input"),
+                    )
                 }
             }
             OutlinedTextField(
@@ -201,8 +352,14 @@ fun SkuFormSheet(
                             reorderLevel = max(0, reorder.toIntOrNull() ?: 5),
                             expiryDate = expiry.trim(), taxable = taxable, hasEmpty = hasEmpty,
                             trackSerial = trackSerial, serials = sers,
+                            photoBase64 = photoBase64,
                         )
-                        errorMsg = viewModel.saveSku(editId, item, openQty.toIntOrNull() ?: 0)
+                        errorMsg = viewModel.saveSku(
+                            editId = editId,
+                            skuData = item,
+                            openingQty = openQty.toIntOrNull() ?: 0,
+                            editedQty = if (existing != null) (editQty.toIntOrNull() ?: existing.currentQty) else null,
+                        )
                     },
                     modifier = Modifier.weight(1.3f).testTag("sku_save_btn"),
                 )
@@ -565,6 +722,7 @@ fun SettingsSheet(
     var printMode by remember { mutableStateOf(st.printMode) }
     var currency by remember { mutableStateOf(st.currency) }
     var pin by remember { mutableStateOf(st.pin) }
+    var staffNamesRaw by remember { mutableStateOf(st.staffNames.joinToString(", ")) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     ModalBottomSheet(
@@ -683,11 +841,20 @@ fun SettingsSheet(
                 )
             }
 
+            OutlinedTextField(
+                value = staffNamesRaw,
+                onValueChange = { staffNamesRaw = it },
+                label = { Text("Staff / Cashier Names (comma-separated)") },
+                placeholder = { Text("Ada, Musa, Blessing") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("settings_staff_input"),
+            )
+
             SpActionButton(
                 text = "Save Settings",
                 onClick = {
                     errorMsg = viewModel.saveSettings(
-                        shopName, lang, ownerPhone, bankInfo, bridgeUrl, enableVat, vatRate, printMode, currency, pin
+                        shopName, lang, ownerPhone, bankInfo, bridgeUrl, enableVat, vatRate, printMode, currency, pin, staffNamesRaw
                     )
                 },
                 modifier = Modifier.fillMaxWidth().testTag("settings_save_btn"),

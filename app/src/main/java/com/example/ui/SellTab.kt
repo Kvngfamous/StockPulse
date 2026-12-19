@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Icon
@@ -35,6 +36,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -47,7 +52,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
 import com.example.data.FormatUtils
+import com.example.data.ImageUtils
 import com.example.data.LocalizedLabels
 import com.example.data.PriceTier
 import com.example.data.SkuItem
@@ -75,6 +83,19 @@ fun SellTab(
                 s.barcode.lowercase().contains(q))
     }
     val rows = filtered.chunked(2)
+    var showScanner by remember { mutableStateOf(false) }
+
+    if (showScanner) {
+        BarcodeScannerDialog(
+            title = "Scan to Sell",
+            subtitle = "Point at a product barcode to add it straight to the cart",
+            onScanned = { code ->
+                showScanner = false
+                viewModel.onBarcodeScannedForSell(code)
+            },
+            onDismiss = { showScanner = false },
+        )
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -170,23 +191,22 @@ fun SellTab(
             }
         }
 
-        // Search / Barcode + Voice Mic Button
+        // Search / Barcode + Scan & Voice Buttons
         item {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 OutlinedTextField(
                     value = ui.posSearch,
                     onValueChange = { viewModel.setPosSearch(it) },
-                    placeholder = { Text("Search item / barcode...") },
+                    placeholder = { Text("Search product name, SKU, or barcode...") },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { viewModel.addBySearchOrBarcode(ui.posSearch) }),
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f).testTag("pos_search_input"),
+                    modifier = Modifier.fillMaxWidth().testTag("pos_search_input"),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surface,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -194,13 +214,25 @@ fun SellTab(
                         unfocusedBorderColor = ext.cardBorder,
                     ),
                 )
-                SpActionButton(
-                    text = if (ui.isListeningVoice) "Listening..." else "Voice",
-                    icon = Icons.Filled.Mic,
-                    containerColor = if (ui.isListeningVoice) ext.danger else ext.warn,
-                    onClick = onVoiceClick,
-                    modifier = Modifier.testTag("pos_voice_btn"),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    SpActionButton(
+                        text = "Scan Barcode",
+                        icon = Icons.Filled.QrCodeScanner,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        onClick = { showScanner = true },
+                        modifier = Modifier.weight(1f).testTag("pos_scan_btn"),
+                    )
+                    SpActionButton(
+                        text = if (ui.isListeningVoice) "Listening..." else "Voice Sell",
+                        icon = Icons.Filled.Mic,
+                        containerColor = if (ui.isListeningVoice) ext.danger else ext.warn,
+                        onClick = onVoiceClick,
+                        modifier = Modifier.weight(1f).testTag("pos_voice_btn"),
+                    )
+                }
             }
         }
 
@@ -266,11 +298,10 @@ private fun PosProductTile(
     val ps = sku.packSize.coerceAtLeast(1)
     val bulkPrice = if (sku.bulkPrice > 0) sku.bulkPrice else unitPrice * ps
 
-    val (badgeText, badgeTone) = when {
-        inCartQty > 0 -> "$inCartQty in cart" to BadgeTone.OK
+    val (stockBadgeText, stockBadgeTone) = when {
         oos -> "SOLD OUT" to BadgeTone.DANGER
         low -> "LOW: ${sku.currentQty}" to BadgeTone.WARN
-        else -> "${sku.currentQty} ${sku.unit}" to BadgeTone.MUTED
+        else -> "Qty: ${sku.currentQty}" to BadgeTone.MUTED
     }
 
     SpCard(
@@ -292,10 +323,27 @@ private fun PosProductTile(
                 fontSize = 10.sp,
                 color = ext.mutedText,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
-            SpBadge(text = badgeText, tone = badgeTone)
+            SpBadge(text = stockBadgeText, tone = stockBadgeTone)
         }
         Spacer(Modifier.height(5.dp))
+        val photoBitmap = remember(sku.photoBase64) {
+            ImageUtils.decodeBase64ToImageBitmap(sku.photoBase64)
+        }
+        if (photoBitmap != null) {
+            Image(
+                bitmap = photoBitmap,
+                contentDescription = sku.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(68.dp)
+                    .clip(RoundedCornerShape(8.dp)),
+            )
+            Spacer(Modifier.height(5.dp))
+        }
         Text(
             text = sku.name,
             style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.5.sp),
@@ -303,14 +351,63 @@ private fun PosProductTile(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.heightIn(min = 36.dp),
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
+
+        // Dedicated Unit Price line — always clear and untruncated
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = FormatUtils.money(unitPrice, currency),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                ),
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+            )
+            Text(
+                text = "/ ${sku.unit}",
+                style = MaterialTheme.typography.labelSmall,
+                color = ext.mutedText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.height(2.dp))
+
+        // Always-visible Quantity Left + optional In-Cart pill
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = if (oos) "0 ${sku.unit} left" else "${sku.currentQty} ${sku.unit} left",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = when {
+                    oos -> ext.danger
+                    low -> ext.warnBadgeText
+                    else -> ext.mutedText
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (inCartQty > 0) {
+                SpBadge(text = "$inCartQty in cart", tone = BadgeTone.OK)
+            }
+        }
+
+        Spacer(Modifier.height(6.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Surface(
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { onAddUnit() }
@@ -319,22 +416,17 @@ private fun PosProductTile(
                 color = ext.brandSoft,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+                Box(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = sku.unit,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ext.headerBg,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = FormatUtils.money(unitPrice, currency),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        color = ext.headerBg,
+                        text = "+1 ${sku.unit}",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = ext.brandBadgeText,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -345,7 +437,7 @@ private fun PosProductTile(
             if (ps > 1) {
                 Surface(
                     modifier = Modifier
-                        .weight(1f)
+                        .fillMaxWidth()
                         .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .clickable { onAddBulk() }
@@ -355,24 +447,23 @@ private fun PosProductTile(
                     border = BorderStroke(1.dp, ext.bulkBlue),
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text(
-                            text = "${sku.bulkUnit.ifBlank { "Ctn" }}($ps)",
-                            style = MaterialTheme.typography.labelSmall,
+                            text = "+1 ${sku.bulkUnit.ifBlank { "Ctn" }} ($ps)",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = ext.bulkBadgeText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = FormatUtils.money(bulkPrice, currency),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                             color = ext.bulkBadgeText,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

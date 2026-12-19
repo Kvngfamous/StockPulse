@@ -27,7 +27,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import com.example.data.FormatUtils
+import com.example.data.ImageUtils
 import com.example.ui.theme.MonoFontFamily
 import com.example.ui.theme.StockPulseColors
 import com.example.viewmodel.ActiveModal
@@ -183,7 +189,11 @@ fun StockTab(
                         }
                         Spacer(Modifier.width(6.dp))
                         SpBadge(
-                            text = if (s.currentQty <= 0) "SOLD OUT" else FormatUtils.formatQty(s),
+                            text = when {
+                                s.currentQty <= 0 -> "SOLD OUT (0)"
+                                low -> "LOW: ${s.currentQty} ${s.unit}"
+                                else -> "Qty: ${s.currentQty} ${s.unit}"
+                            },
                             tone = when {
                                 s.currentQty <= 0 -> BadgeTone.DANGER
                                 low -> BadgeTone.WARN
@@ -191,14 +201,52 @@ fun StockTab(
                             },
                         )
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text(s.name, style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "Retail: ${FormatUtils.money(s.sellingPrice, st.currency)}$whlInfo$bulkInfo • Cost: ${FormatUtils.secret(s.costPrice, st.currency, st.sellerMode)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ext.mutedText,
-                    )
+                    Spacer(Modifier.height(6.dp))
+                    val thumb = remember(s.photoBase64) {
+                        ImageUtils.decodeBase64ToImageBitmap(s.photoBase64)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (thumb != null) {
+                            Image(
+                                bitmap = thumb,
+                                contentDescription = s.name,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(RoundedCornerShape(10.dp)),
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(s.name, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = "Unit Price: ${FormatUtils.money(s.sellingPrice, st.currency)} / ${s.unit}",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            if (whlInfo.isNotEmpty() || bulkInfo.isNotEmpty()) {
+                                Text(
+                                    text = listOfNotNull(
+                                        if (s.wholesalePrice > 0) "Wholesale: ${FormatUtils.money(s.wholesalePrice, st.currency)}" else null,
+                                        if (ps > 1) {
+                                            val bPrice = if (s.bulkPrice > 0) s.bulkPrice else s.sellingPrice * ps
+                                            "${s.bulkUnit.ifBlank { "Carton" }} ($ps): ${FormatUtils.money(bPrice, st.currency)}"
+                                        } else null,
+                                    ).joinToString(" • "),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = ext.mutedText,
+                                )
+                            }
+                            Text(
+                                text = "Qty in stock: ${FormatUtils.formatQty(s)} • Cost: ${FormatUtils.secret(s.costPrice, st.currency, st.sellerMode)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = ext.mutedText,
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),

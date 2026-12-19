@@ -79,6 +79,7 @@ import com.example.ui.theme.StockPulseColors
 import com.example.viewmodel.ActiveModal
 import com.example.viewmodel.MainUiState
 import com.example.viewmodel.StockPulseViewModel
+import com.example.viewmodel.SyncStatus
 
 private data class NavItemSpec(
     val tab: MainTab,
@@ -155,6 +156,8 @@ fun MainScreen(
                         shopName = st.shopName,
                         langCode = labels.code,
                         sellerMode = st.sellerMode,
+                        syncStatus = ui.syncStatus,
+                        lastSyncedAt = ui.lastSyncedAt,
                         onCycleLang = { viewModel.cycleLang() },
                         onToggleMode = { viewModel.toggleOwnerSellerMode() },
                         onSeedDemo = { viewModel.requestSeedDemo() },
@@ -339,12 +342,19 @@ private fun TopAppHeader(
     shopName: String,
     langCode: String,
     sellerMode: Boolean,
+    syncStatus: SyncStatus,
+    lastSyncedAt: String,
     onCycleLang: () -> Unit,
     onToggleMode: () -> Unit,
     onSeedDemo: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val ext = StockPulseColors.extended
+    val (dotColor, statusText) = when (syncStatus) {
+        SyncStatus.SYNCED -> Color(0xFF34D399) to (if (lastSyncedAt.isNotBlank()) "Synced $lastSyncedAt" else "Synced")
+        SyncStatus.SYNCING -> Color(0xFFFBBF24) to "Syncing..."
+        SyncStatus.OFFLINE -> Color(0xFFF87171) to "Offline"
+    }
     Surface(
         color = ext.headerBg,
         contentColor = Color.White,
@@ -368,13 +378,25 @@ private fun TopAppHeader(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = "Voice • Cartons • Wallet • Empties",
-                    fontSize = 10.sp,
-                    color = ext.headerAccentText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.testTag("header_sync_badge"),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(dotColor),
+                    )
+                    Text(
+                        text = "$statusText • Voice • Cartons",
+                        fontSize = 10.sp,
+                        color = ext.headerAccentText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
 
             Row(

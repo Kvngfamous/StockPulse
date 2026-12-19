@@ -41,6 +41,8 @@ service cloud.firestore {
         data.sellerMode is bool &&
         data.nextId is int && data.nextId >= 1 &&
         (!('activeStockTakeId' in data) || data.activeStockTakeId == null || data.activeStockTakeId is int) &&
+        (!('staffNames' in data) || (data.staffNames is list && data.staffNames.size() <= 30 && (data.staffNames.size() == 0 || (data.staffNames[0] is string && data.staffNames[0].size() <= 60)))) &&
+        isOptString(data, 'activeCashier', 60) &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
     }
@@ -68,6 +70,7 @@ service cloud.firestore {
         (!('trackSerial' in data) || data.trackSerial is bool) &&
         (!('serials' in data) || (data.serials is list && data.serials.size() <= 500 && (data.serials.size() == 0 || data.serials[0] is string))) &&
         data.currentQty is int && data.currentQty >= 0 &&
+        isOptString(data, 'photoBase64', 45000) &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
     }
@@ -88,6 +91,7 @@ service cloud.firestore {
         isOptInt(data, 'custId', 0) &&
         data.custName is string && data.custName.size() >= 1 && data.custName.size() <= 160 &&
         isOptString(data, 'custPhone', 40) &&
+        isOptString(data, 'cashierName', 60) &&
         data.createdAtStr is string && data.createdAtStr.size() <= 40 &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
@@ -185,14 +189,14 @@ service cloud.firestore {
 
       allow create: if isOwner(userId) && isValidId(userId) &&
         incoming().keys().hasAll(['userId', 'shopName', 'currency', 'printMode', 'lang', 'enableVat', 'vatRate', 'pin', 'sellerMode', 'nextId', 'createdAt', 'updatedAt']) &&
-        incoming().keys().hasOnly(['userId', 'shopName', 'ownerPhone', 'bankInfo', 'bridgeUrl', 'currency', 'printMode', 'lang', 'enableVat', 'vatRate', 'pin', 'sellerMode', 'nextId', 'activeStockTakeId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'shopName', 'ownerPhone', 'bankInfo', 'bridgeUrl', 'currency', 'printMode', 'lang', 'enableVat', 'vatRate', 'pin', 'sellerMode', 'nextId', 'activeStockTakeId', 'staffNames', 'activeCashier', 'createdAt', 'updatedAt']) &&
         isValidShopProfile(incoming(), userId);
 
       allow update: if isOwner(userId) && isValidId(userId) &&
         isValidShopProfile(incoming(), userId) &&
         incoming().userId == existing().userId &&
         incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['shopName', 'ownerPhone', 'bankInfo', 'bridgeUrl', 'currency', 'printMode', 'lang', 'enableVat', 'vatRate', 'pin', 'sellerMode', 'nextId', 'activeStockTakeId', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['shopName', 'ownerPhone', 'bankInfo', 'bridgeUrl', 'currency', 'printMode', 'lang', 'enableVat', 'vatRate', 'pin', 'sellerMode', 'nextId', 'activeStockTakeId', 'staffNames', 'activeCashier', 'updatedAt']);
 
       allow delete: if isOwner(userId) && isValidId(userId);
 
@@ -201,14 +205,14 @@ service cloud.firestore {
         allow list: if isOwner(userId);
         allow create: if isOwner(userId) && isValidId(skuId) &&
           incoming().keys().hasAll(['localId', 'skuCode', 'name', 'category', 'unit', 'packSize', 'costPrice', 'sellingPrice', 'reorderLevel', 'currentQty', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['localId', 'skuCode', 'barcode', 'name', 'category', 'shelf', 'unit', 'bulkUnit', 'packSize', 'costPrice', 'sellingPrice', 'wholesalePrice', 'vipPrice', 'minPrice', 'bulkPrice', 'reorderLevel', 'expiryDate', 'taxable', 'hasEmpty', 'trackSerial', 'serials', 'currentQty', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['localId', 'skuCode', 'barcode', 'name', 'category', 'shelf', 'unit', 'bulkUnit', 'packSize', 'costPrice', 'sellingPrice', 'wholesalePrice', 'vipPrice', 'minPrice', 'bulkPrice', 'reorderLevel', 'expiryDate', 'taxable', 'hasEmpty', 'trackSerial', 'serials', 'currentQty', 'photoBase64', 'createdAt', 'updatedAt']) &&
           isValidSku(incoming());
         allow update: if isOwner(userId) && isValidId(skuId) &&
           isValidSku(incoming()) &&
           incoming().localId == existing().localId &&
           incoming().skuCode == existing().skuCode &&
           incoming().createdAt == existing().createdAt &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['barcode', 'name', 'category', 'shelf', 'unit', 'bulkUnit', 'packSize', 'costPrice', 'sellingPrice', 'wholesalePrice', 'vipPrice', 'minPrice', 'bulkPrice', 'reorderLevel', 'expiryDate', 'taxable', 'hasEmpty', 'trackSerial', 'serials', 'currentQty', 'updatedAt']);
+          incoming().diff(existing()).affectedKeys().hasOnly(['barcode', 'name', 'category', 'shelf', 'unit', 'bulkUnit', 'packSize', 'costPrice', 'sellingPrice', 'wholesalePrice', 'vipPrice', 'minPrice', 'bulkPrice', 'reorderLevel', 'expiryDate', 'taxable', 'hasEmpty', 'trackSerial', 'serials', 'currentQty', 'photoBase64', 'updatedAt']);
         allow delete: if isOwner(userId) && isValidId(skuId);
       }
 
@@ -217,7 +221,7 @@ service cloud.firestore {
         allow list: if isOwner(userId);
         allow create: if isOwner(userId) && isValidId(saleId) &&
           incoming().keys().hasAll(['localId', 'ref', 'items', 'total', 'method', 'custName', 'createdAtStr', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['localId', 'ref', 'items', 'subtotal', 'vatTotal', 'total', 'costTotal', 'method', 'paidCash', 'paidBank', 'paidWallet', 'creditAmt', 'custId', 'custName', 'custPhone', 'createdAtStr', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['localId', 'ref', 'items', 'subtotal', 'vatTotal', 'total', 'costTotal', 'method', 'paidCash', 'paidBank', 'paidWallet', 'creditAmt', 'custId', 'custName', 'custPhone', 'cashierName', 'createdAtStr', 'createdAt', 'updatedAt']) &&
           isValidSale(incoming());
         allow update: if false;
         allow delete: if isOwner(userId) && isValidId(saleId);
