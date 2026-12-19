@@ -1,0 +1,248 @@
+{
+  "entities": {
+    "ShopProfile": {
+      "title": "ShopProfile",
+      "description": "Shop settings and preferences scoped to the authenticated Google owner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "shopName": { "type": "string", "description": "Display name of the shop." },
+        "ownerPhone": { "type": "string", "description": "WhatsApp number for 9PM Oga summary." },
+        "bankInfo": { "type": "string", "description": "Shop bank transfer details shown at checkout." },
+        "bridgeUrl": { "type": "string", "description": "Optional Counter POS bridge HTTPS URL." },
+        "currency": { "type": "string", "enum": ["₦", "$"], "description": "Currency symbol." },
+        "printMode": { "type": "string", "enum": ["BROWSER", "RAWBT", "BLUETOOTH"], "description": "Preferred printing mode." },
+        "lang": { "type": "string", "enum": ["en", "ig", "ha", "yo"], "description": "Interface language code." },
+        "enableVat": { "type": "boolean", "description": "Whether VAT is enabled at checkout." },
+        "vatRate": { "type": "number", "description": "VAT percentage rate (0-50)." },
+        "pin": { "type": "string", "description": "4-digit Owner PIN for Seller Mode." },
+        "sellerMode": { "type": "boolean", "description": "Whether Seller Mode is currently active." },
+        "nextId": { "type": "integer", "description": "Monotonic numeric ID counter for local references." },
+        "activeStockTakeId": { "type": "integer", "description": "Optional currently selected stock take ID." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "shopName", "currency", "printMode", "lang", "enableVat", "vatRate", "pin", "sellerMode", "nextId", "createdAt", "updatedAt"]
+    },
+    "SkuRecord": {
+      "title": "SkuRecord",
+      "description": "Product or SKU stored in the owner's inventory.",
+      "type": "object",
+      "properties": {
+        "localId": { "type": "integer" },
+        "skuCode": { "type": "string" },
+        "barcode": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "shelf": { "type": "string" },
+        "unit": { "type": "string" },
+        "bulkUnit": { "type": "string" },
+        "packSize": { "type": "integer" },
+        "costPrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "wholesalePrice": { "type": "number" },
+        "vipPrice": { "type": "number" },
+        "minPrice": { "type": "number" },
+        "bulkPrice": { "type": "number" },
+        "reorderLevel": { "type": "integer" },
+        "expiryDate": { "type": "string" },
+        "taxable": { "type": "boolean" },
+        "hasEmpty": { "type": "boolean" },
+        "trackSerial": { "type": "boolean" },
+        "serials": { "type": "array", "description": "Bounded list of in-stock IMEI/serial numbers." },
+        "currentQty": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["localId", "skuCode", "name", "category", "unit", "packSize", "costPrice", "sellingPrice", "reorderLevel", "currentQty", "createdAt", "updatedAt"]
+    },
+    "SaleDoc": {
+      "title": "SaleDoc",
+      "description": "Completed POS sale record.",
+      "type": "object",
+      "properties": {
+        "localId": { "type": "integer" },
+        "ref": { "type": "string" },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "vatTotal": { "type": "number" },
+        "total": { "type": "number" },
+        "costTotal": { "type": "number" },
+        "method": { "type": "string" },
+        "paidCash": { "type": "number" },
+        "paidBank": { "type": "number" },
+        "paidWallet": { "type": "number" },
+        "creditAmt": { "type": "number" },
+        "custId": { "type": "integer" },
+        "custName": { "type": "string" },
+        "custPhone": { "type": "string" },
+        "createdAtStr": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["localId", "ref", "items", "total", "method", "custName", "createdAtStr", "createdAt", "updatedAt"]
+    },
+    "CustomerDoc": {
+      "title": "CustomerDoc",
+      "description": "Customer profile tracking debt, advance wallet, and empties owed.",
+      "type": "object",
+      "properties": {
+        "localId": { "type": "integer" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "totalBought": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "balance": { "type": "number" },
+        "wallet": { "type": "number" },
+        "emptiesOwed": { "type": "integer" },
+        "layawayNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["localId", "name", "balance", "wallet", "emptiesOwed", "createdAt", "updatedAt"]
+    },
+    "SupplierDoc": {
+      "title": "SupplierDoc",
+      "description": "Supplier account tracking credit balance.",
+      "type": "object",
+      "properties": {
+        "localId": { "type": "integer" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "balance": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["localId", "name", "balance", "createdAt", "updatedAt"]
+    },
+    "ExpenseDoc": {
+      "title": "ExpenseDoc",
+      "description": "Daily shop expense record.",
+      "type": "object",
+      "properties": {
+        "localId": { "type": "integer" },
+        "desc": { "type": "string" },
+        "amount": { "type": "number" },
+        "fromTill": { "type": "boolean" },
+        "createdAtStr": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["localId", "desc", "amount", "fromTill", "createdAtStr", "createdAt", "updatedAt"]
+    },
+    "CashbackDoc": {
+      "title": "CashbackDoc",
+      "description": "POS agent withdrawal or deposit transaction.",
+      "type": "object",
+      "properties": {
+        "localId": { "type": "integer" },
+        "type": { "type": "string", "enum": ["WITHDRAWAL", "DEPOSIT"] },
+        "amount": { "type": "number" },
+        "fee": { "type": "number" },
+        "feeInCash": { "type": "boolean" },
+        "createdAtStr": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["localId", "type", "amount", "fee", "feeInCash", "createdAtStr", "createdAt", "updatedAt"]
+    },
+    "DayCloseDoc": {
+      "title": "DayCloseDoc",
+      "description": "End-of-day cash till close record.",
+      "type": "object",
+      "properties": {
+        "localId": { "type": "integer" },
+        "expected": { "type": "number" },
+        "counted": { "type": "number" },
+        "diff": { "type": "number" },
+        "createdAtStr": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["localId", "expected", "counted", "diff", "createdAtStr", "createdAt", "updatedAt"]
+    },
+    "StockTakeDoc": {
+      "title": "StockTakeDoc",
+      "description": "Physical stock count and reconciliation session.",
+      "type": "object",
+      "properties": {
+        "localId": { "type": "integer" },
+        "refCode": { "type": "string" },
+        "title": { "type": "string" },
+        "scope": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "COUNTED", "RECONCILED"] },
+        "createdAtStr": { "type": "string" },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["localId", "refCode", "title", "scope", "status", "createdAtStr", "items", "createdAt", "updatedAt"]
+    },
+    "LedgerDoc": {
+      "title": "LedgerDoc",
+      "description": "Immutable-style audit ledger movement record.",
+      "type": "object",
+      "properties": {
+        "localId": { "type": "integer" },
+        "skuId": { "type": "integer" },
+        "skuCode": { "type": "string" },
+        "skuName": { "type": "string" },
+        "movementType": { "type": "string" },
+        "qtyBefore": { "type": "integer" },
+        "qtyChange": { "type": "integer" },
+        "qtyAfter": { "type": "integer" },
+        "unitCost": { "type": "number" },
+        "amount": { "type": "number" },
+        "method": { "type": "string" },
+        "ref": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAtStr": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["localId", "movementType", "ref", "reason", "createdAtStr", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/ShopProfile" },
+      "description": "Owner shop settings and metadata strictly isolated per Google Auth UID."
+    },
+    "/users/{userId}/skus/{skuId}": {
+      "schema": { "$ref": "#/entities/SkuRecord" },
+      "description": "Inventory products belonging to the authenticated owner."
+    },
+    "/users/{userId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/SaleDoc" },
+      "description": "POS sale receipts belonging to the authenticated owner."
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerDoc" },
+      "description": "Customer debt, advance wallet, and empties records."
+    },
+    "/users/{userId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/SupplierDoc" },
+      "description": "Supplier credit balance records."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseDoc" },
+      "description": "Shop expense records."
+    },
+    "/users/{userId}/cashback/{txId}": {
+      "schema": { "$ref": "#/entities/CashbackDoc" },
+      "description": "POS cashback withdrawal/deposit transactions."
+    },
+    "/users/{userId}/dayCloses/{dcId}": {
+      "schema": { "$ref": "#/entities/DayCloseDoc" },
+      "description": "End-of-day till cash close history."
+    },
+    "/users/{userId}/stockTakes/{stId}": {
+      "schema": { "$ref": "#/entities/StockTakeDoc" },
+      "description": "Stock counting and reconciliation sessions."
+    },
+    "/users/{userId}/ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/LedgerDoc" },
+      "description": "Stock and financial audit ledger entries."
+    }
+  }
+}

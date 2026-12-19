@@ -1,0 +1,6 @@
+{
+  "name": "StockPulse NG",
+  "description": "Multilingual Nigerian POS, voice sell, carton inventory, stock taking, debt & advance wallet ledger, and instant stock-remaining checkout confirmations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
