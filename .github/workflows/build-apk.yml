@@ -115,7 +115,28 @@ jobs:
             exit 1
           fi
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          set +e
+          ./gradlew :app:assembleDebug \
+            --no-daemon \
+            --no-configuration-cache \
+            --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
+            --stacktrace 2>&1 | tee /tmp/gradle-build.log
+          BUILD_RC=${PIPESTATUS[0]}
+          set -e
+          if [ "$BUILD_RC" -ne 0 ]; then
+            {
+              echo "### StockPulse NG Build Failed (exit $BUILD_RC)"
+              echo '```text'
+              tail -n 50 /tmp/gradle-build.log || true
+              echo '```'
+              echo "**Installed SDK platforms:**"
+              ls "$ANDROID_HOME/platforms" 2>/dev/null || true
+              echo "**Installed build-tools:**"
+              ls "$ANDROID_HOME/build-tools" 2>/dev/null || true
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit "$BUILD_RC"
+          fi
 
       - name: Upload APK for Download
         uses: actions/upload-artifact@v4
