@@ -1,0 +1,4040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D1G0V — Morgan Samuel | Graphic Design, Photography &amp; Videography</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Olive Dark Green & Warm Beige Palette */
+      --olive-deep: #182016;
+      --olive-dark: #222C1F;
+      --olive-mid: #32402C;
+      --olive-sage: #55684B;
+      --olive-bright: #839773;
+
+      --beige-light: #F6F1E6;
+      --beige-warm: #EAE0CC;
+      --beige-sand: #D9CCB2;
+      --beige-gold: #C2AF88;
+
+      --ink-dark: #192117;
+      --ink-muted: #4C5846;
+
+      --border-olive: rgba(234, 224, 204, 0.16);
+      --border-beige: rgba(25, 33, 23, 0.16);
+      --danger: #D9725B;
+
+      --font-display: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      --radius-lg: 20px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+      --transition: 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--olive-deep);
+      color: var(--beige-light);
+      font-family: var(--font-sans);
+    }
+
+    body {
+      overflow-x: hidden;
+      line-height: 1.55;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(85, 104, 75, 0.18), transparent 40%),
+        radial-gradient(circle at 88% 35%, rgba(194, 175, 136, 0.1), transparent 35%),
+        var(--olive-deep);
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+    }
+
+    /* Subtle Film Grain Overlay */
+    .grain-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9990;
+      opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Custom Cursor (Desktop) */
+    .custom-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid var(--beige-warm);
+      background: rgba(234, 224, 204, 0.12);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+      transition: width 0.22s ease, height 0.22s ease, background 0.22s ease, border-color 0.22s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      color: var(--olive-deep);
+      font-weight: 600;
+      opacity: 0;
+    }
+
+    .custom-cursor.active { opacity: 1; }
+    .custom-cursor.cursor-label {
+      width: 68px;
+      height: 68px;
+      background: var(--beige-warm);
+      border-color: var(--beige-light);
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .custom-cursor { display: none !important; }
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .marquee-track { animation: none; }
+    }
+
+    /* Utilities */
+    .container {
+      width: min(1280px, 92vw);
+      margin: 0 auto;
+    }
+    .mono { font-family: var(--font-mono); }
+    .serif { font-family: var(--font-display); }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-olive);
+      background: rgba(34, 44, 31, 0.65);
+      color: var(--beige-warm);
+    }
+
+    .tag-beige {
+      border-color: var(--border-beige);
+      background: rgba(25, 33, 23, 0.08);
+      color: var(--ink-dark);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn-sm {
+      padding: 8px 14px;
+      font-size: 0.78rem;
+    }
+
+    .btn-beige {
+      background: var(--beige-warm);
+      color: var(--olive-deep);
+    }
+    .btn-beige:hover {
+      background: var(--beige-light);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .btn-olive {
+      background: var(--olive-dark);
+      color: var(--beige-light);
+      border-color: var(--border-olive);
+    }
+    .btn-olive:hover {
+      background: var(--olive-mid);
+      transform: translateY(-2px);
+    }
+
+    .btn-ghost-olive {
+      background: transparent;
+      color: var(--beige-warm);
+      border-color: var(--border-olive);
+    }
+    .btn-ghost-olive:hover {
+      border-color: var(--beige-gold);
+      color: var(--beige-light);
+      background: rgba(234, 224, 204, 0.06);
+    }
+
+    .btn-outline-dark {
+      background: transparent;
+      color: var(--ink-dark);
+      border-color: var(--ink-dark);
+    }
+    .btn-outline-dark:hover {
+      background: var(--ink-dark);
+      color: var(--beige-light);
+    }
+
+    .btn-icon {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 50%;
+    }
+
+    /* Navigation */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(14px);
+      background: rgba(24, 32, 22, 0.88);
+      border-bottom: 1px solid var(--border-olive);
+    }
+
+    .nav-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 0;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--beige-light);
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--beige-warm), var(--beige-gold));
+      color: var(--olive-deep);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.88rem;
+      letter-spacing: -0.04em;
+      box-shadow: inset 0 0 0 2px var(--olive-deep);
+    }
+
+    .brand-text strong {
+      display: block;
+      font-size: 1.04rem;
+      letter-spacing: 0.14em;
+      line-height: 1.1;
+    }
+
+    .brand-text span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--beige-gold);
+      letter-spacing: 0.08em;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    nav a {
+      color: var(--beige-warm);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      opacity: 0.8;
+      padding: 6px 10px;
+      border-radius: var(--radius-pill);
+      transition: opacity 0.2s ease, color 0.2s ease, background 0.2s ease;
+    }
+
+    nav a:hover,
+    nav a.active {
+      opacity: 1;
+      color: var(--beige-light);
+      background: rgba(234, 224, 204, 0.1);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .menu-toggle {
+      display: none;
+      background: none;
+      border: 1px solid var(--border-olive);
+      color: var(--beige-warm);
+      border-radius: 10px;
+      width: 38px;
+      height: 38px;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    @media (max-width: 920px) {
+      nav {
+        position: fixed;
+        top: 67px;
+        left: 0;
+        right: 0;
+        background: rgba(24, 32, 22, 0.98);
+        border-bottom: 1px solid var(--border-olive);
+        flex-direction: column;
+        padding: 20px;
+        gap: 10px;
+        transform: translateY(-140%);
+        transition: transform 0.3s ease;
+      }
+      nav.open { transform: translateY(0); }
+      .menu-toggle { display: inline-flex; }
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 52px 0 72px;
+      position: relative;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: 1fr; }
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--olive-dark);
+      border: 1px solid var(--border-olive);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--beige-warm);
+      margin-bottom: 22px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9AC97A;
+      box-shadow: 0 0 0 0 rgba(154, 201, 122, 0.7);
+      animation: pulse 2s infinite;
+    }
+    .pulse-dot.amber {
+      background: #E2B86B;
+      box-shadow: 0 0 0 0 rgba(226, 184, 107, 0.65);
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(154, 201, 122, 0.7); }
+      70% { box-shadow: 0 0 0 9px rgba(154, 201, 122, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(154, 201, 122, 0); }
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 6.2vw, 5.4rem);
+      line-height: 0.96;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--beige-light);
+      margin-bottom: 20px;
+    }
+
+    .hero h1 em {
+      font-style: italic;
+      color: var(--beige-gold);
+      font-weight: 500;
+    }
+
+    .hero-desc {
+      font-size: 1.06rem;
+      color: var(--beige-sand);
+      max-width: 560px;
+      margin-bottom: 28px;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 34px;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border-olive);
+      max-width: 560px;
+    }
+
+    .metric strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 1.95rem;
+      line-height: 1;
+      color: var(--beige-light);
+    }
+
+    .metric span {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--olive-bright);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* Interactive Hero Studio Card */
+    .hero-stage {
+      background: var(--beige-warm);
+      color: var(--ink-dark);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      position: relative;
+    }
+
+    .stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stage-tabs {
+      display: flex;
+      gap: 4px;
+      background: rgba(25, 33, 23, 0.09);
+      padding: 4px;
+      border-radius: var(--radius-pill);
+    }
+
+    .stage-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: var(--transition);
+      font-weight: 500;
+    }
+
+    .stage-tab.active {
+      background: var(--olive-deep);
+      color: var(--beige-light);
+    }
+
+    .stage-viewport {
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--olive-deep);
+      aspect-ratio: 4 / 3.4;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .stage-viewport svg,
+    .stage-viewport canvas,
+    .stage-viewport img,
+    .stage-viewport video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .stage-hud {
+      position: absolute;
+      inset: 12px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--beige-light);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+    }
+
+    .rec-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(24, 32, 22, 0.76);
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(234, 224, 204, 0.22);
+    }
+
+    .rec-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #E06D53;
+      animation: blink 1.2s infinite;
+    }
+    @keyframes blink { 50% { opacity: 0.2; } }
+
+    .stage-footer {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .stage-footer h3 {
+      font-family: var(--font-display);
+      font-size: 1.38rem;
+      line-height: 1.1;
+    }
+    .stage-footer p {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--ink-muted);
+    }
+
+    /* Marquee Ticker */
+    .marquee-wrap {
+      background: var(--beige-warm);
+      color: var(--olive-deep);
+      border-top: 1px solid var(--border-beige);
+      border-bottom: 1px solid var(--border-beige);
+      overflow: hidden;
+      padding: 13px 0;
+    }
+
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      gap: 32px;
+      animation: marquee 28s linear infinite;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .marquee-track:hover { animation-play-state: paused; }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* Sections */
+    .section-dark { padding: 84px 0; }
+    .section-beige {
+      background: var(--beige-warm);
+      color: var(--ink-dark);
+      padding: 84px 0;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+    .section-head h2 {
+      font-family: var(--font-display);
+      font-size: clamp(2.25rem, 4.4vw, 3.6rem);
+      line-height: 1;
+      font-weight: 600;
+    }
+    .section-head p {
+      max-width: 470px;
+      opacity: 0.86;
+      font-size: 0.96rem;
+    }
+
+    /* Controls Bar */
+    .portfolio-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 26px;
+      padding: 14px;
+      background: var(--olive-dark);
+      border: 1px solid var(--border-olive);
+      border-radius: var(--radius-md);
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      background: transparent;
+      color: var(--beige-sand);
+      border: 1px solid var(--border-olive);
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .filter-btn:hover {
+      border-color: var(--beige-warm);
+      color: var(--beige-light);
+    }
+    .filter-btn.active {
+      background: var(--beige-warm);
+      color: var(--olive-deep);
+      border-color: var(--beige-warm);
+      font-weight: 600;
+    }
+
+    .control-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      background: var(--olive-deep);
+      border: 1px solid var(--border-olive);
+      color: var(--beige-light);
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 0.84rem;
+      min-width: 190px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--beige-gold); }
+
+    .view-toggle {
+      display: inline-flex;
+      background: var(--olive-deep);
+      border: 1px solid var(--border-olive);
+      border-radius: var(--radius-pill);
+      padding: 3px;
+    }
+
+    .view-btn {
+      background: transparent;
+      border: none;
+      color: var(--beige-sand);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+    }
+    .view-btn.active {
+      background: var(--olive-mid);
+      color: var(--beige-light);
+    }
+
+    /* Gallery Grid */
+    .works-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    @media (max-width: 980px) { .works-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .works-grid { grid-template-columns: 1fr; } }
+
+    .works-grid.list-view { grid-template-columns: 1fr; }
+
+    .work-card {
+      background: var(--olive-dark);
+      border: 1px solid var(--border-olive);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: var(--transition);
+      cursor: pointer;
+      position: relative;
+    }
+    .work-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--beige-gold);
+      box-shadow: 0 22px 44px rgba(0, 0, 0, 0.38);
+    }
+
+    .works-grid.list-view .work-card {
+      flex-direction: row;
+      align-items: stretch;
+    }
+    @media (max-width: 720px) {
+      .works-grid.list-view .work-card { flex-direction: column; }
+    }
+
+    .work-thumb {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: #131911;
+      overflow: hidden;
+    }
+    .works-grid.list-view .work-thumb {
+      width: 340px;
+      flex-shrink: 0;
+    }
+    @media (max-width: 720px) {
+      .works-grid.list-view .work-thumb { width: 100%; }
+    }
+
+    .work-thumb img,
+    .work-thumb video,
+    .work-thumb svg,
+    .work-thumb canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .work-card:hover .work-thumb img,
+    .work-card:hover .work-thumb svg,
+    .work-card:hover .work-thumb canvas {
+      transform: scale(1.05);
+    }
+
+    .work-badges {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .badge-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge-cat {
+      background: rgba(24, 32, 22, 0.86);
+      backdrop-filter: blur(6px);
+      color: var(--beige-light);
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(234, 224, 204, 0.25);
+    }
+
+    .badge-pin {
+      background: #9AC97A;
+      color: #141B12;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: var(--radius-pill);
+    }
+
+    .badge-year {
+      background: var(--beige-warm);
+      color: var(--olive-deep);
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+    }
+
+    .play-indicator {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(24, 32, 22, 0.22);
+      pointer-events: none;
+    }
+
+    .play-circle {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: rgba(234, 224, 204, 0.94);
+      color: var(--olive-deep);
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+      padding-left: 3px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .work-body {
+      padding: 18px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .work-title {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      line-height: 1.12;
+      color: var(--beige-light);
+      margin-bottom: 6px;
+    }
+
+    .work-desc {
+      font-size: 0.88rem;
+      color: var(--beige-sand);
+      opacity: 0.88;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .work-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-olive);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--olive-bright);
+    }
+
+    .vault-footer-note {
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--beige-sand);
+      opacity: 0.85;
+    }
+
+    /* Tri-Craft Section (Warm Beige) */
+    .craft-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+    @media (max-width: 900px) { .craft-grid { grid-template-columns: 1fr; } }
+
+    .craft-card {
+      background: var(--beige-light);
+      border: 1px solid var(--border-beige);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      transition: var(--transition);
+    }
+    .craft-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 36px rgba(25, 33, 23, 0.1);
+    }
+
+    .craft-num {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--olive-sage);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .craft-card h3 {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      line-height: 1.05;
+      color: var(--olive-deep);
+      margin: 10px 0 12px;
+    }
+    .craft-card p {
+      font-size: 0.94rem;
+      color: var(--ink-muted);
+    }
+
+    .craft-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-beige);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--olive-dark);
+    }
+    .craft-list li::before {
+      content: "→ ";
+      color: var(--olive-sage);
+    }
+
+    /* Rate Card Section (Dark Olive) */
+    .currency-switch {
+      display: inline-flex;
+      background: var(--olive-dark);
+      border: 1px solid var(--border-olive);
+      border-radius: var(--radius-pill);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .curr-btn {
+      border: none;
+      background: transparent;
+      color: var(--beige-sand);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .curr-btn.active {
+      background: var(--beige-warm);
+      color: var(--olive-deep);
+    }
+
+    .rates-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+    @media (max-width: 1120px) { .rates-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 620px) { .rates-grid { grid-template-columns: 1fr; } }
+
+    .rate-card {
+      background: var(--olive-dark);
+      border: 1px solid var(--border-olive);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      transition: var(--transition);
+    }
+    .rate-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--beige-gold);
+    }
+    .rate-card.featured {
+      background: linear-gradient(165deg, var(--beige-warm) 0%, var(--beige-sand) 100%);
+      color: var(--ink-dark);
+      border-color: var(--beige-light);
+    }
+    .rate-card.featured .rate-meta,
+    .rate-card.featured .rate-list li {
+      color: var(--ink-muted);
+    }
+    .rate-card.featured .rate-list {
+      border-color: var(--border-beige);
+    }
+    .rate-card.featured .rate-price {
+      color: var(--olive-deep);
+    }
+
+    .rate-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .rate-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.7rem;
+      line-height: 1.08;
+      margin-bottom: 8px;
+    }
+
+    .rate-price {
+      font-family: var(--font-display);
+      font-size: 2.3rem;
+      line-height: 1;
+      font-weight: 700;
+      color: var(--beige-gold);
+      margin-bottom: 4px;
+    }
+
+    .rate-meta {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--olive-bright);
+    }
+
+    .rate-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-olive);
+      font-size: 0.85rem;
+      color: var(--beige-sand);
+    }
+    .rate-list li::before {
+      content: "✓ ";
+      color: var(--olive-bright);
+      font-weight: 700;
+    }
+    .rate-card.featured .rate-list li::before {
+      color: var(--olive-mid);
+    }
+
+    /* About Morgan Samuel Split */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 44px;
+      align-items: center;
+    }
+    @media (max-width: 900px) { .about-grid { grid-template-columns: 1fr; } }
+
+    .portrait-frame {
+      background: var(--olive-dark);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      border: 1px solid var(--border-olive);
+      position: relative;
+    }
+
+    .portrait-art {
+      border-radius: 14px;
+      overflow: hidden;
+      aspect-ratio: 4 / 4.6;
+      background: #141B12;
+      position: relative;
+    }
+    .portrait-art img,
+    .portrait-art svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .portrait-actions {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .portrait-caption {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--beige-sand);
+    }
+
+    .toolkit-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 22px;
+    }
+
+    /* Contact & Brief Builder (Warm Beige) */
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 34px;
+      align-items: start;
+    }
+    @media (max-width: 920px) { .contact-grid { grid-template-columns: 1fr; } }
+
+    .email-card {
+      background: var(--olive-deep);
+      color: var(--beige-light);
+      padding: 24px;
+      border-radius: var(--radius-lg);
+      margin-top: 20px;
+    }
+
+    .email-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .email-address {
+      font-family: var(--font-mono);
+      font-size: 0.98rem;
+      color: var(--beige-gold);
+      word-break: break-all;
+    }
+
+    .info-mini-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    @media (max-width: 520px) { .info-mini-grid { grid-template-columns: 1fr; } }
+
+    .info-mini-card {
+      background: var(--beige-light);
+      border: 1px solid var(--border-beige);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+    .info-mini-card span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--olive-sage);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+    .info-mini-card strong {
+      font-size: 0.92rem;
+      color: var(--olive-deep);
+    }
+
+    .social-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .social-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-beige);
+      background: var(--beige-light);
+      color: var(--ink-dark);
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .social-pill:hover {
+      background: var(--olive-deep);
+      color: var(--beige-light);
+      border-color: var(--olive-deep);
+      transform: translateY(-2px);
+    }
+
+    .brief-form {
+      background: var(--beige-light);
+      border: 1px solid var(--border-beige);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      display: grid;
+      gap: 16px;
+      box-shadow: 0 18px 40px rgba(25, 33, 23, 0.08);
+    }
+
+    .form-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 560px) { .form-2col { grid-template-columns: 1fr; } }
+
+    .field label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--olive-mid);
+      margin-bottom: 6px;
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-beige);
+      background: #fff;
+      color: var(--ink-dark);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+      border-color: var(--olive-deep);
+      box-shadow: 0 0 0 3px rgba(50, 64, 44, 0.1);
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip-check {
+      padding: 8px 13px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-beige);
+      background: var(--beige-warm);
+      color: var(--ink-dark);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: var(--transition);
+    }
+    .chip-check.selected {
+      background: var(--olive-deep);
+      color: var(--beige-light);
+      border-color: var(--olive-deep);
+    }
+
+    .brief-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .inquiry-log {
+      margin-top: 16px;
+      border-top: 1px solid var(--border-beige);
+      padding-top: 14px;
+    }
+    .inquiry-item {
+      background: var(--beige-warm);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      font-size: 0.82rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: rgba(15, 20, 14, 0.84);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-panel {
+      width: min(1060px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--olive-dark);
+      color: var(--beige-light);
+      border: 1px solid var(--border-olive);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 32px 72px rgba(0, 0, 0, 0.55);
+      position: relative;
+    }
+
+    .modal-panel.beige-panel {
+      background: var(--beige-light);
+      color: var(--ink-dark);
+      border-color: var(--border-beige);
+      width: min(760px, 100%);
+      padding: 28px;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 15;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border-olive);
+      background: rgba(24, 32, 22, 0.9);
+      color: var(--beige-light);
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .lightbox-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+    }
+    @media (max-width: 860px) { .lightbox-grid { grid-template-columns: 1fr; } }
+
+    .lightbox-media {
+      background: #0F140E;
+      min-height: 380px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      padding: 18px 54px;
+    }
+    @media (max-width: 600px) {
+      .lightbox-media { padding: 18px 14px; }
+    }
+
+    .lightbox-media img,
+    .lightbox-media video,
+    .lightbox-media iframe,
+    .lightbox-media canvas,
+    .lightbox-media svg {
+      max-width: 100%;
+      max-height: 66vh;
+      border-radius: 12px;
+      display: block;
+    }
+
+    .lb-nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(234, 224, 204, 0.25);
+      background: rgba(24, 32, 22, 0.8);
+      color: var(--beige-light);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+      transition: var(--transition);
+    }
+    .lb-nav-btn:hover { background: var(--beige-warm); color: var(--olive-deep); }
+    .lb-prev { left: 10px; }
+    .lb-next { right: 10px; }
+
+    .lightbox-info {
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .spec-box {
+      background: var(--olive-deep);
+      border: 1px solid var(--border-olive);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: grid;
+      gap: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .spec-row span:first-child { color: var(--olive-bright); }
+    .spec-row span:last-child { text-align: right; }
+
+    .palette-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+    .swatch:hover { transform: scale(1.15); }
+
+    .dropzone {
+      border: 2px dashed var(--olive-sage);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      text-align: center;
+      background: var(--beige-warm);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .dropzone.dragover {
+      background: #DFD2B8;
+      border-color: var(--olive-deep);
+    }
+
+    .preview-strip {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .preview-item {
+      position: relative;
+      width: 78px;
+      height: 62px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border-beige);
+      background: #141B12;
+    }
+    .preview-item img, .preview-item video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .preview-remove {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(24, 32, 22, 0.9);
+      color: #fff;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    /* Settings Tabs */
+    .settings-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 14px 0 18px;
+      padding: 4px;
+      background: var(--beige-warm);
+      border-radius: var(--radius-pill);
+      width: fit-content;
+    }
+    .settings-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+    }
+    .settings-tab.active {
+      background: var(--olive-deep);
+      color: var(--beige-light);
+    }
+    .settings-pane { display: none; gap: 14px; }
+    .settings-pane.active { display: grid; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9995;
+      background: var(--beige-warm);
+      color: var(--olive-deep);
+      padding: 12px 18px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      transform: translateY(120px);
+      opacity: 0;
+      transition: var(--transition);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    footer {
+      border-top: 1px solid var(--border-olive);
+      padding: 34px 0;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--beige-sand);
+    }
+    .footer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    /* Print Rate Card Styling */
+    @media print {
+      header, .grain-overlay, .custom-cursor, .marquee-wrap, .hero-stage, .portfolio-controls,
+      .works-grid, .vault-footer-note, #contact, .modal-backdrop, .toast, .no-print {
+        display: none !important;
+      }
+      body, .section-dark, .section-beige {
+        background: #fff !important;
+        color: #111 !important;
+        padding: 20px 0 !important;
+      }
+      .rate-card, .craft-card {
+        border: 1px solid #999 !important;
+        background: #fff !important;
+        color: #111 !important;
+        break-inside: avoid;
+      }
+      .rate-price, .rate-meta, .rate-list li { color: #111 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grain-overlay"></div>
+  <div class="custom-cursor" id="cursor"></div>
+  <div class="toast" id="toast">Copied!</div>
+
+  <!-- Header -->
+  <header>
+    <div class="container nav-wrap">
+      <a href="#top" class="brand">
+        <div class="brand-mark" id="brandMark">D1G</div>
+        <div class="brand-text">
+          <strong id="navBrandName">D1G0V</strong>
+          <span id="navBrandSub">MORGAN SAMUEL STUDIO</span>
+        </div>
+      </a>
+
+      <nav id="mainNav" aria-label="Primary Navigation">
+        <a href="#works">Works</a>
+        <a href="#disciplines">Disciplines</a>
+        <a href="#rates">Rates</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn btn-ghost-olive btn-icon" id="openSettingsBtn" title="Studio Settings (Profile, Socials &amp; Rates)" aria-label="Open Studio Settings">⚙</button>
+        <button class="btn btn-beige btn-sm" id="openAddModalBtn">+ Add Work</button>
+        <button class="menu-toggle" id="menuToggle" aria-label="Toggle Menu">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero" id="top">
+    <div class="container hero-grid">
+      <div>
+        <div class="status-pill">
+          <span class="pulse-dot" id="statusDot"></span>
+          <span><span id="heroAvailability">AVAILABLE FOR COMMISSIONS</span> • <span id="liveClock">WAT</span></span>
+        </div>
+
+        <h1 id="heroHeadline">
+          Visual craft in<br />
+          <em>Design, Photo</em><br />
+          &amp; Motion.
+        </h1>
+
+        <p class="hero-desc" id="heroBioCopy">
+          I'm <strong>Morgan Samuel</strong>—founder of <strong>D1G0V</strong>. I build tactile graphic systems, editorial photography, and atmospheric cinematography tuned in deep olive tones, warm light, and bold storytelling.
+        </p>
+
+        <div class="hero-cta-row">
+          <a href="#works" class="btn btn-beige" data-cursor="EXPLORE">Explore Portfolio</a>
+          <button class="btn btn-olive" id="heroAddBtn" data-cursor="UPLOAD">+ Upload Work</button>
+          <a href="#rates" class="btn btn-ghost-olive">View Rates</a>
+        </div>
+
+        <div class="hero-metrics">
+          <div class="metric">
+            <strong id="workCountStat">09</strong>
+            <span>Curated Pieces</span>
+          </div>
+          <div class="metric">
+            <strong>03</strong>
+            <span>Core Crafts</span>
+          </div>
+          <div class="metric">
+            <strong>4K / Print</strong>
+            <span>Delivery Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Studio Viewport -->
+      <div class="hero-stage" data-cursor="INTERACT">
+        <div class="stage-top">
+          <div class="stage-tabs" id="heroStageTabs">
+            <button class="stage-tab active" data-mode="graphic">Graphics</button>
+            <button class="stage-tab" data-mode="photo">Photo</button>
+            <button class="stage-tab" data-mode="video">Video Reel</button>
+          </div>
+          <span class="tag tag-beige" id="stageFormatTag">VECTOR / PRINT</span>
+        </div>
+
+        <div class="stage-viewport" id="heroViewport"></div>
+
+        <div class="stage-footer">
+          <div>
+            <h3 id="stageTitle">Olive Archive Poster Series</h3>
+            <p id="stageMeta">D1G0V Brand Identity • 300 DPI CMYK</p>
+          </div>
+          <button class="btn btn-olive btn-sm" id="inspectHeroWork">Inspect →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Marquee -->
+  <div class="marquee-wrap">
+    <div class="marquee-track">
+      <span>D1G0V STUDIO</span><span>•</span>
+      <span>MORGAN SAMUEL</span><span>•</span>
+      <span>GRAPHIC DESIGN</span><span>•</span>
+      <span>EDITORIAL PHOTOGRAPHY</span><span>•</span>
+      <span>CINEMATOGRAPHY &amp; VIDEOGRAPHY</span><span>•</span>
+      <span>ART DIRECTION</span><span>•</span>
+      <span>D1G0V STUDIO</span><span>•</span>
+      <span>MORGAN SAMUEL</span><span>•</span>
+      <span>GRAPHIC DESIGN</span><span>•</span>
+      <span>EDITORIAL PHOTOGRAPHY</span><span>•</span>
+      <span>CINEMATOGRAPHY &amp; VIDEOGRAPHY</span><span>•</span>
+      <span>ART DIRECTION</span><span>•</span>
+    </div>
+  </div>
+
+  <!-- Portfolio Gallery Section -->
+  <section class="section-dark" id="works">
+    <div class="container">
+      <div class="section-head reveal">
+        <div>
+          <span class="tag" style="margin-bottom: 12px;">ARCHIVE 2024 — 2026</span>
+          <h2>Selected Works &amp; Studio Vault</h2>
+        </div>
+        <p>
+          Click any piece to inspect specs, copy extracted color palettes, flip through projects, or pin real uploads straight to the Hero Stage.
+        </p>
+      </div>
+
+      <div class="portfolio-controls reveal">
+        <div class="filter-pills" id="filterPills"></div>
+
+        <div class="control-right">
+          <input type="search" class="search-input" id="searchInput" placeholder="Search title, client, gear..." aria-label="Search works" />
+          <div class="view-toggle">
+            <button class="view-btn active" data-view="grid">Grid</button>
+            <button class="view-btn" data-view="list">Filmstrip</button>
+          </div>
+          <button class="btn btn-olive btn-sm" id="importPortfolioBtn">Import JSON</button>
+          <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
+          <button class="btn btn-beige btn-sm" id="exportPortfolioBtn">Export JSON</button>
+        </div>
+      </div>
+
+      <div class="works-grid" id="worksGrid"></div>
+
+      <div class="vault-footer-note">
+        <span id="vaultSummary">Showing curated archive + your local IndexedDB uploads.</span>
+        <button class="btn btn-ghost-olive btn-sm" id="restoreHiddenBtn" style="display: none;">Restore Hidden Samples</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 Disciplines Section (Warm Beige) -->
+  <section class="section-beige" id="disciplines">
+    <div class="container">
+      <div class="section-head reveal">
+        <div>
+          <span class="tag tag-beige" style="margin-bottom: 12px;">THE TRI-CRAFT</span>
+          <h2>Three Disciplines,<br />One Visual Signature.</h2>
+        </div>
+        <p>
+          Every D1G0V project bridges print precision, natural shadow play, and kinetic pacing so brands stay cohesive everywhere.
+        </p>
+      </div>
+
+      <div class="craft-grid reveal">
+        <article class="craft-card">
+          <div>
+            <div class="craft-num">
+              <span>01 / IDENTITY &amp; PRINT</span>
+              <span>CMYK • SVG</span>
+            </div>
+            <h3>Graphic Design</h3>
+            <p>
+              Editorial posters, visual brand identities, album covers, typography systems, and social campaign kits crafted with tactile geometry.
+            </p>
+          </div>
+          <div>
+            <ul class="craft-list" style="margin-bottom: 16px;">
+              <li>Brand Systems &amp; Logomarks</li>
+              <li>Poster, Apparel &amp; Packaging</li>
+              <li>Editorial Layouts &amp; Motion Type</li>
+            </ul>
+            <button class="btn btn-outline-dark btn-sm jump-filter" data-filter="Graphic Design">View Graphics →</button>
+          </div>
+        </article>
+
+        <article class="craft-card">
+          <div>
+            <div class="craft-num">
+              <span>02 / LIGHT &amp; FRAME</span>
+              <span>RAW • 35MM</span>
+            </div>
+            <h3>Photography</h3>
+            <p>
+              Moody studio portraits, architectural minimalism, fashion lookbooks, and product still-life graded in rich earth and olive tones.
+            </p>
+          </div>
+          <div>
+            <ul class="craft-list" style="margin-bottom: 16px;">
+              <li>Editorial &amp; Portrait Sessions</li>
+              <li>Commercial Product &amp; Fashion</li>
+              <li>Custom Film LUTs &amp; Retouching</li>
+            </ul>
+            <button class="btn btn-outline-dark btn-sm jump-filter" data-filter="Photography">View Photos →</button>
+          </div>
+        </article>
+
+        <article class="craft-card">
+          <div>
+            <div class="craft-num">
+              <span>03 / MOTION &amp; SOUND</span>
+              <span>4K • 24FPS</span>
+            </div>
+            <h3>Videography</h3>
+            <p>
+              Brand films, music visuals, documentary shorts, and vertical social edits engineered with rhythmic cuts and cinema color grading.
+            </p>
+          </div>
+          <div>
+            <ul class="craft-list" style="margin-bottom: 16px;">
+              <li>Directing &amp; Cinematography</li>
+              <li>Color Grading in DaVinci Resolve</li>
+              <li>Sound Design &amp; Kinetic Titles</li>
+            </ul>
+            <button class="btn btn-outline-dark btn-sm jump-filter" data-filter="Videography">View Reels →</button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Rate Card & Packages Section (Dark Olive) -->
+  <section class="section-dark" id="rates">
+    <div class="container">
+      <div class="section-head reveal">
+        <div>
+          <span class="tag" style="margin-bottom: 12px;">TRANSPARENT STARTING RATES</span>
+          <h2>Rate Card &amp; Packages</h2>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div class="currency-switch" id="currencySwitch" role="group" aria-label="Currency selector">
+            <button class="curr-btn active" data-curr="NGN">₦ NGN</button>
+            <button class="curr-btn" data-curr="USD">$ USD</button>
+            <button class="curr-btn" data-curr="GBP">£ GBP</button>
+          </div>
+          <button class="btn btn-ghost-olive btn-sm no-print" id="editRatesBtn">Edit Rates</button>
+          <button class="btn btn-olive btn-sm no-print" id="printRatesBtn">Print / PDF</button>
+        </div>
+      </div>
+
+      <div class="rates-grid reveal" id="ratesGrid"></div>
+    </div>
+  </section>
+
+  <!-- About Morgan Samuel (Warm Beige? Wait: alternate clean! Let's use Deep Olive with warm frame for visual contrast against Contact Beige) -->
+  <section class="section-dark" id="about" style="padding-top: 24px;">
+    <div class="container about-grid reveal">
+      <div class="portrait-frame">
+        <div class="portrait-art" id="morganPortraitArt"></div>
+        <div class="portrait-actions no-print">
+          <input type="file" id="portraitInput" accept="image/*" hidden />
+          <button class="btn btn-beige btn-sm" id="uploadPortraitBtn" style="padding: 6px 12px; font-size: 0.72rem;">Upload Photo</button>
+          <button class="btn btn-olive btn-sm" id="resetPortraitBtn" style="display: none; padding: 6px 10px; font-size: 0.72rem;">Reset</button>
+        </div>
+        <div class="portrait-caption">
+          <span id="aboutCaptionName">MORGAN SAMUEL // FOUNDER</span>
+          <span id="aboutCaptionStudio">D1G0V STUDIO</span>
+        </div>
+      </div>
+
+      <div>
+        <span class="tag" style="margin-bottom: 14px;">BEHIND D1G0V</span>
+        <h2 style="font-family: var(--font-display); font-size: clamp(2.2rem, 4vw, 3.3rem); line-height: 1.05; margin-bottom: 18px;">
+          Crafted by <em style="color: var(--beige-gold); font-style: italic;" id="aboutFounderName">Morgan Samuel</em> for brands that want depth.
+        </h2>
+        <p style="color: var(--beige-sand); margin-bottom: 14px;" id="aboutParagraph1">
+          D1G0V is my creative playground and multidisciplinary studio. Instead of separating graphic design, photography, and videography into different silos, I direct all three together—so a shoot's lighting naturally complements the typography and the motion edit.
+        </p>
+        <p style="color: var(--beige-sand); opacity: 0.9;" id="aboutParagraph2">
+          Inspired by analog film grain, botanical olive shadows, and warm sand paper textures, every project is built to feel human, tactile, and memorable.
+        </p>
+
+        <div class="toolkit-pills">
+          <span class="tag">Photoshop &amp; Illustrator</span>
+          <span class="tag">After Effects</span>
+          <span class="tag">DaVinci Resolve</span>
+          <span class="tag">Lightroom Classic</span>
+          <span class="tag">Cinema 4K / 35mm</span>
+          <span class="tag">Art Direction</span>
+        </div>
+
+        <div style="margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap;" class="no-print">
+          <button class="btn btn-beige btn-sm" id="editBioBtn">Edit Bio &amp; Profile</button>
+          <a href="#contact" class="btn btn-ghost-olive btn-sm">Work With Me →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact & Interactive Creative Brief (Warm Beige) -->
+  <section class="section-beige" id="contact">
+    <div class="container contact-grid reveal">
+      <div>
+        <span class="tag tag-beige" style="margin-bottom: 14px;">LET'S CREATE</span>
+        <h2 style="font-family: var(--font-display); font-size: clamp(2.3rem, 4.2vw, 3.4rem); line-height: 1.04; margin-bottom: 14px;">
+          Have a shoot, brand, or film in mind?
+        </h2>
+        <p style="color: var(--ink-muted);">
+          Pick your services, budget tier, and timeline to send a structured creative brief straight by email, WhatsApp, or copy it in one tap.
+        </p>
+
+        <div class="email-card">
+          <span class="mono" style="font-size: 0.7rem; color: var(--olive-bright); letter-spacing: 0.08em;">DIRECT STUDIO EMAIL</span>
+          <div class="email-row">
+            <span class="email-address" id="contactEmailDisplay">Morgansamuel65@gmail.com</span>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-beige btn-sm" id="copyEmailBtn">Copy</button>
+              <a class="btn btn-olive btn-sm" id="directMailLink" href="mailto:Morgansamuel65@gmail.com">Mail</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-mini-grid">
+          <div class="info-mini-card">
+            <span>Base &amp; Coverage</span>
+            <strong id="contactLocationDisplay">Lagos, Nigeria • Global</strong>
+          </div>
+          <div class="info-mini-card">
+            <span>Typical Reply</span>
+            <strong>Within 24 Hours</strong>
+          </div>
+        </div>
+
+        <div style="margin-top: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <span class="mono" style="font-size: 0.72rem; color: var(--olive-mid); letter-spacing: 0.08em;">SOCIAL &amp; DIRECT CHANNELS</span>
+            <button class="btn btn-outline-dark btn-sm" id="manageSocialsBtn" style="padding: 5px 10px; font-size: 0.7rem;">Edit Links</button>
+          </div>
+          <div class="social-grid" id="contactSocialGrid"></div>
+        </div>
+      </div>
+
+      <form class="brief-form" id="briefForm">
+        <div class="field">
+          <label>Select Services Needed</label>
+          <div class="chip-group" id="serviceChips">
+            <button type="button" class="chip-check selected" data-service="Graphic Design">Graphic Design</button>
+            <button type="button" class="chip-check" data-service="Photography">Photography</button>
+            <button type="button" class="chip-check" data-service="Videography">Videography</button>
+            <button type="button" class="chip-check" data-service="Motion Graphics">Motion Graphics</button>
+            <button type="button" class="chip-check" data-service="Full Art Direction">Full Art Direction</button>
+          </div>
+        </div>
+
+        <div class="form-2col">
+          <div class="field">
+            <label for="clientName">Your Name / Brand</label>
+            <input type="text" id="clientName" required placeholder="e.g. Studio Kora" />
+          </div>
+          <div class="field">
+            <label for="clientEmail">Reply Email / Handle</label>
+            <input type="text" id="clientEmail" placeholder="e.g. hello@studiokora.com" />
+          </div>
+        </div>
+
+        <div class="form-2col">
+          <div class="field">
+            <label for="budgetSelect">Estimated Budget</label>
+            <select id="budgetSelect"></select>
+          </div>
+          <div class="field">
+            <label for="timeline">Target Timeline</label>
+            <select id="timeline">
+              <option>Within 2 Weeks</option>
+              <option>This Month</option>
+              <option>1–2 Months</option>
+              <option>Flexible / Ongoing</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="projectLocation">Location / Production Setup</label>
+          <select id="projectLocation">
+            <option>Remote / Worldwide</option>
+            <option>Lagos, Nigeria (On-Location)</option>
+            <option>Studio Shoot</option>
+            <option>Travel / Destination</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="briefNotes">Project Vision &amp; Deliverables</label>
+          <textarea id="briefNotes" rows="4" required placeholder="Tell Morgan about your concept, mood, deliverables, or references..."></textarea>
+        </div>
+
+        <div class="brief-actions">
+          <button type="submit" class="btn btn-olive" style="flex: 1 1 200px;">Send via Email →</button>
+          <button type="button" class="btn btn-outline-dark" id="sendWhatsAppBtn">WhatsApp</button>
+          <button type="button" class="btn btn-outline-dark" id="copyBriefBtn">Copy Brief</button>
+        </div>
+
+        <div class="inquiry-log" id="inquiryLogWrap" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="mono" style="font-size: 0.7rem; color: var(--olive-mid);">RECENT SAVED BRIEFS (LOCAL)</span>
+            <button type="button" id="clearInquiriesBtn" style="border:none;background:none;font-family:var(--font-mono);font-size:0.68rem;color:var(--ink-muted);cursor:pointer;text-decoration:underline;">Clear</button>
+          </div>
+          <div id="inquiryLogList"></div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container footer-row">
+      <div>© <span id="yearNow"></span> <strong id="footerBrand">D1G0V</strong> — <span id="footerOwner">Morgan Samuel</span>. All Rights Reserved.</div>
+      <div>Graphic Design • Photography • Videography</div>
+      <div><a href="mailto:Morgansamuel65@gmail.com" id="footerEmailLink" style="color: var(--beige-gold); text-decoration: none;">Morgansamuel65@gmail.com</a></div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="modal-backdrop" id="lightboxModal" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+    <div class="modal-panel">
+      <button class="modal-close" id="closeLightbox" aria-label="Close">✕</button>
+      <div class="lightbox-grid">
+        <div class="lightbox-media" id="lightboxMedia"></div>
+        <div class="lightbox-info">
+          <div>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+              <span class="tag" id="lbCategory">Category</span>
+              <span class="mono" id="lbCounter" style="font-size:0.7rem;color:var(--olive-bright);"></span>
+            </div>
+            <h2 class="serif" id="lbTitle" style="font-size: 2.1rem; line-height: 1.08; margin-bottom: 12px;">Title</h2>
+            <p id="lbDesc" style="color: var(--beige-sand); font-size: 0.92rem; margin-bottom: 18px;"></p>
+
+            <div class="spec-box" id="lbSpecs"></div>
+
+            <div style="margin-top: 18px;">
+              <span class="mono" style="font-size: 0.7rem; color: var(--olive-bright);">COLOR SIGNATURE (CLICK TO COPY)</span>
+              <div class="palette-row" id="lbPalette"></div>
+            </div>
+          </div>
+
+          <div style="display: grid; gap: 8px;">
+            <a href="#contact" class="btn btn-beige" id="lbBookSimilar" style="width: 100%;">Commission Similar →</a>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-olive btn-sm" id="lbPinBtn" style="flex: 1;">Pin to Hero</button>
+              <button class="btn btn-ghost-olive btn-sm" id="lbEditBtn" style="display: none; flex: 1;">Edit</button>
+              <button class="btn btn-ghost-olive btn-sm" id="lbDeleteBtn" style="flex: 1; border-color: rgba(217,114,91,0.55); color: #f6b3a4;">Remove</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Work Studio Modal -->
+  <div class="modal-backdrop" id="addWorkModal" role="dialog" aria-modal="true" aria-labelledby="addModalHeading">
+    <div class="modal-panel beige-panel">
+      <button class="modal-close" id="closeAddModal" style="background: var(--olive-deep); color: var(--beige-light);" aria-label="Close">✕</button>
+      <span class="tag tag-beige" style="margin-bottom: 10px;">D1G0V STUDIO VAULT</span>
+      <h2 class="serif" id="addModalHeading" style="font-size: 2.05rem; line-height: 1.1; margin-bottom: 6px;">Add Images, Graphics or Videos</h2>
+      <p style="font-size: 0.88rem; color: var(--ink-muted); margin-bottom: 16px;">
+        Drop one or multiple files (stored locally in IndexedDB) or paste an image/video/YouTube/Vimeo link. Colors are extracted automatically from uploaded images.
+      </p>
+
+      <form id="addWorkForm" style="display: grid; gap: 14px;">
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept="image/*,video/*" multiple hidden />
+          <strong style="display: block; margin-bottom: 4px;" id="dropLabel">Drop images, graphics, or MP4/WebM videos here (or click to browse)</strong>
+          <span class="mono" style="font-size: 0.7rem; color: var(--ink-muted);">Supports multi-select JPG, PNG, WebP, SVG, GIF, MP4, WebM</span>
+          <div class="preview-strip" id="uploadPreviewStrip"></div>
+        </div>
+
+        <div class="field">
+          <label for="mediaUrlInput">Or Paste Image / Video / YouTube / Vimeo URL</label>
+          <input type="url" id="mediaUrlInput" placeholder="https://... (leave empty if uploading files above)" />
+        </div>
+
+        <div class="form-2col">
+          <div class="field">
+            <label for="workTitleInput">Project Title</label>
+            <input type="text" id="workTitleInput" required placeholder="e.g. Lagos Dusk Editorial" />
+          </div>
+          <div class="field">
+            <label for="workCatInput">Discipline</label>
+            <select id="workCatInput">
+              <option value="Graphic Design">Graphic Design</option>
+              <option value="Photography">Photography</option>
+              <option value="Videography">Videography</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-2col">
+          <div class="field">
+            <label for="workClientInput">Client / Series</label>
+            <input type="text" id="workClientInput" placeholder="e.g. D1G0V Originals" />
+          </div>
+          <div class="field">
+            <label for="workSpecsInput">Camera / Software Specs</label>
+            <input type="text" id="workSpecsInput" placeholder="e.g. Sony A7IV • 35mm f/1.4" />
+          </div>
+        </div>
+
+        <div class="form-2col">
+          <div class="field">
+            <label for="workYearInput">Year</label>
+            <input type="text" id="workYearInput" placeholder="2026" />
+          </div>
+          <div class="field" style="display:flex;align-items:flex-end;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;font-size:0.84rem;color:var(--ink-dark);margin-bottom:10px;">
+              <input type="checkbox" id="workPinCheckbox" style="width:auto;" />
+              Pin to Hero Stage preview
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="workDescInput">Story &amp; Creative Direction</label>
+          <textarea id="workDescInput" rows="3" required placeholder="Describe the concept, lighting, typography, or grading..."></textarea>
+        </div>
+
+        <div id="extractedPaletteWrap" style="display:none;">
+          <span class="mono" style="font-size:0.68rem;color:var(--olive-mid);">AUTO-EXTRACTED COLOR SIGNATURE</span>
+          <div class="palette-row" id="extractedPalettePreview"></div>
+        </div>
+
+        <button type="submit" class="btn btn-olive" id="addWorkSubmitBtn" style="width: 100%;">Publish to D1G0V Portfolio →</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Studio Settings Modal (Profile, Socials & Rates) -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
+    <div class="modal-panel beige-panel">
+      <button class="modal-close" id="closeSettingsModal" style="background: var(--olive-deep); color: var(--beige-light);" aria-label="Close">✕</button>
+      <span class="tag tag-beige" style="margin-bottom: 10px;">STUDIO CUSTOMIZER</span>
+      <h2 class="serif" id="settingsHeading" style="font-size: 2rem; line-height: 1.1;">D1G0V Settings &amp; Rate Card</h2>
+
+      <div class="settings-tabs" id="settingsTabs">
+        <button type="button" class="settings-tab active" data-tab="profile">Profile &amp; Bio</button>
+        <button type="button" class="settings-tab" data-tab="socials">Contact &amp; Socials</button>
+        <button type="button" class="settings-tab" data-tab="rates">Rate Card</button>
+      </div>
+
+      <form id="settingsForm">
+        <div class="settings-pane active" data-pane="profile">
+          <div class="form-2col">
+            <div class="field">
+              <label for="setBrand">Studio Name</label>
+              <input type="text" id="setBrand" />
+            </div>
+            <div class="field">
+              <label for="setFounder">Founder Name</label>
+              <input type="text" id="setFounder" />
+            </div>
+          </div>
+          <div class="form-2col">
+            <div class="field">
+              <label for="setAvailability">Availability Status</label>
+              <select id="setAvailability">
+                <option value="AVAILABLE FOR COMMISSIONS">Available for Commissions</option>
+                <option value="LIMITED SLOTS THIS MONTH">Limited Slots This Month</option>
+                <option value="BOOKING NEXT MONTH">Booking Next Month</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="setLocation">Location / Coverage</label>
+              <input type="text" id="setLocation" placeholder="Lagos, Nigeria • Global" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="setHeroBio">Hero Intro Text</label>
+            <textarea id="setHeroBio" rows="3"></textarea>
+          </div>
+          <div class="field">
+            <label for="setAbout1">About Paragraph 1</label>
+            <textarea id="setAbout1" rows="3"></textarea>
+          </div>
+          <div class="field">
+            <label for="setAbout2">About Paragraph 2</label>
+            <textarea id="setAbout2" rows="2"></textarea>
+          </div>
+        </div>
+
+        <div class="settings-pane" data-pane="socials">
+          <div class="form-2col">
+            <div class="field">
+              <label for="setEmail">Studio Email</label>
+              <input type="email" id="setEmail" placeholder="Morgansamuel65@gmail.com" />
+            </div>
+            <div class="field">
+              <label for="setWhatsApp">WhatsApp Number (with country code)</label>
+              <input type="tel" id="setWhatsApp" placeholder="e.g. 2348012345678" />
+            </div>
+          </div>
+          <div class="form-2col">
+            <div class="field">
+              <label for="setInstagram">Instagram URL or @handle</label>
+              <input type="text" id="setInstagram" placeholder="https://instagram.com/..." />
+            </div>
+            <div class="field">
+              <label for="setBehance">Behance URL</label>
+              <input type="url" id="setBehance" placeholder="https://behance.net/..." />
+            </div>
+          </div>
+          <div class="form-2col">
+            <div class="field">
+              <label for="setYouTube">YouTube / Showreel URL</label>
+              <input type="url" id="setYouTube" placeholder="https://youtube.com/..." />
+            </div>
+            <div class="field">
+              <label for="setX">X / Twitter URL or @handle</label>
+              <input type="text" id="setX" placeholder="https://x.com/..." />
+            </div>
+          </div>
+          <div class="field">
+            <label for="setTikTok">TikTok / Vimeo URL</label>
+            <input type="url" id="setTikTok" placeholder="https://..." />
+          </div>
+        </div>
+
+        <div class="settings-pane" data-pane="rates">
+          <p style="font-size: 0.84rem; color: var(--ink-muted);">
+            Update starting prices for each package. Values are shown dynamically based on the active currency switch (`₦` / `$` / `£`).
+          </p>
+          <div id="ratesEditorContainer" style="display: grid; gap: 12px;"></div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;">
+          <button type="submit" class="btn btn-olive" style="flex:1;">Save Studio Settings</button>
+          <button type="button" class="btn btn-outline-dark" id="resetSettingsBtn">Reset Defaults</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. DEFAULT DATA & STUDIO SETTINGS
+    // =========================================================
+    const BUILTIN_WORKS = [
+      {
+        id: 'w1',
+        title: 'Olive Archive — Poster Series 01',
+        category: 'Graphic Design',
+        year: '2026',
+        client: 'D1G0V Studio Print',
+        specs: 'Illustrator • Risograph 2-Color • CMYK',
+        format: 'Poster / Typography',
+        description: 'Brutalist-meets-editorial exhibition poster combining deep olive ink fields, structured Swiss grid coordinates, and warm uncoated beige paper grain.',
+        palette: ['#182016', '#32402C', '#EAE0CC', '#C2AF88'],
+        artType: 'poster'
+      },
+      {
+        id: 'w2',
+        title: 'Solstice Silhouette — Portrait',
+        category: 'Photography',
+        year: '2026',
+        client: 'Editorial Lookbook',
+        specs: 'Sony A7R V • 50mm f/1.2 • ISO 160',
+        format: 'Studio Portrait',
+        description: 'Warm rim-lit portrait framed against a muted moss backdrop, balancing golden skin highlights with crisp olive shadow depth.',
+        palette: ['#222C1F', '#55684B', '#D9CCB2', '#F6F1E6'],
+        artType: 'portrait'
+      },
+      {
+        id: 'w3',
+        title: 'Nocturne Rhythm — Brand Film',
+        category: 'Videography',
+        year: '2026',
+        client: 'Kora Sound Collective',
+        specs: '4K 24fps • Anamorphic • DaVinci Resolve',
+        format: 'Motion Reel',
+        description: 'Atmospheric kinetic brand film featuring sweeping light leaks, rhythmic waveform cuts, and custom olive-cream halation film emulation.',
+        palette: ['#182016', '#839773', '#EAE0CC', '#C2AF88'],
+        artType: 'video-reel'
+      },
+      {
+        id: 'w4',
+        title: 'Terra Botanica — Brand System',
+        category: 'Graphic Design',
+        year: '2025',
+        client: 'Terra Apothecary',
+        specs: 'Vector Identity • Packaging & Foil',
+        format: 'Brand Identity',
+        description: 'Minimalist apothecary packaging system built around geometric botanical monograms, blind debossing, and sand-toned stock.',
+        palette: ['#222C1F', '#55684B', '#EAE0CC', '#D9CCB2'],
+        artType: 'identity'
+      },
+      {
+        id: 'w5',
+        title: 'Golden Hour Concrete',
+        category: 'Photography',
+        year: '2025',
+        client: 'Archival Study',
+        specs: '35mm Film • Kodak Portra 400 • f/4',
+        format: 'Architecture',
+        description: 'Long-shadow architectural study capturing warm late-afternoon sun slicing across brutalist concrete and wild courtyard foliage.',
+        palette: ['#182016', '#32402C', '#C2AF88', '#F6F1E6'],
+        artType: 'architecture'
+      },
+      {
+        id: 'w6',
+        title: 'Kinetic Type Title Sequence',
+        category: 'Videography',
+        year: '2025',
+        client: 'D1G0V Showreel',
+        specs: 'After Effects • 60fps • Motion Graphics',
+        format: 'Title Sequence',
+        description: 'High-energy typographic opener blending editorial serif cuts, camera shutter sound triggers, and oscillating timecode overlays.',
+        palette: ['#182016', '#55684B', '#EAE0CC', '#C2AF88'],
+        artType: 'video-type'
+      },
+      {
+        id: 'w7',
+        title: 'Vinyl Sleeve — "Silent Moss"',
+        category: 'Graphic Design',
+        year: '2025',
+        client: 'Independent Release',
+        specs: '300 DPI Print • Gatefold Sleeve',
+        format: 'Album Art',
+        description: 'Tactile vinyl jacket design inspired by topographic contours, distressed serif numerals, and olive monochromatic gradients.',
+        palette: ['#182016', '#32402C', '#839773', '#EAE0CC'],
+        artType: 'vinyl'
+      },
+      {
+        id: 'w8',
+        title: 'Still Life: Amber & Brass',
+        category: 'Photography',
+        year: '2024',
+        client: 'Atelier Monograph',
+        specs: 'Medium Format • 80mm f/2.8 • Strobes',
+        format: 'Commercial Still Life',
+        description: 'Sculptural tabletop photography combining warm glass refractions, linen drapery, and deliberate chiaroscuro lighting.',
+        palette: ['#222C1F', '#839773', '#C2AF88', '#F6F1E6'],
+        artType: 'stilllife'
+      },
+      {
+        id: 'w9',
+        title: 'Lagos Streets at Dusk (Cut 02)',
+        category: 'Videography',
+        year: '2024',
+        client: 'Documentary Short',
+        specs: '4K Log-C • Gimbal Handheld • 24fps',
+        format: 'Documentary Film',
+        description: 'Poetic short documentary study tracking urban twilight movement, warm streetlamp flares, and ambient city textures.',
+        palette: ['#182016', '#32402C', '#D9CCB2', '#C2AF88'],
+        artType: 'video-doc'
+      }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      brand: 'D1G0V',
+      founder: 'Morgan Samuel',
+      availability: 'AVAILABLE FOR COMMISSIONS',
+      location: 'Lagos, Nigeria • Global',
+      email: 'Morgansamuel65@gmail.com',
+      whatsapp: '',
+      instagram: '',
+      behance: '',
+      youtube: '',
+      x: '',
+      tiktok: '',
+      heroBio: "I'm Morgan Samuel—founder of D1G0V. I build tactile graphic systems, editorial photography, and atmospheric cinematography tuned in deep olive tones, warm light, and bold storytelling.",
+      about1: "D1G0V is my creative playground and multidisciplinary studio. Instead of separating graphic design, photography, and videography into different silos, I direct all three together—so a shoot's lighting naturally complements the typography and the motion edit.",
+      about2: 'Inspired by analog film grain, botanical olive shadows, and warm sand paper textures, every project is built to feel human, tactile, and memorable.',
+      hiddenBuiltinIds: [],
+      pinnedHero: { graphic: 'w1', photo: 'w2', video: 'w3' },
+      rates: [
+        {
+          id: 'pkg_design',
+          tag: '01 / DESIGN',
+          name: 'Brand & Visual Kit',
+          service: 'Graphic Design',
+          turnaround: '5–10 Days',
+          featured: false,
+          prices: { NGN: '₦180,000', USD: '$180', GBP: '£145' },
+          items: ['Logomark & palette system', '3 poster or social templates', 'Print-ready CMYK & SVG files', '2 revision rounds']
+        },
+        {
+          id: 'pkg_photo',
+          tag: '02 / PHOTO',
+          name: 'Editorial Session',
+          service: 'Photography',
+          turnaround: '3–5 Days',
+          featured: false,
+          prices: { NGN: '₦220,000', USD: '$220', GBP: '£175' },
+          items: ['Half-day studio or location shoot', '15 color-graded master frames', 'Custom olive/film LUT pass', 'Web & high-res print exports']
+        },
+        {
+          id: 'pkg_video',
+          tag: '03 / MOTION',
+          name: 'Brand Film & Reels',
+          service: 'Videography',
+          turnaround: '7–14 Days',
+          featured: false,
+          prices: { NGN: '₦350,000', USD: '$350', GBP: '£280' },
+          items: ['60s hero brand cut (4K 24fps)', '2 vertical social cutdowns', 'DaVinci color grade & sound', 'Title & kinetic text pass']
+        },
+        {
+          id: 'pkg_full',
+          tag: 'SIGNATURE BUNDLE',
+          name: 'Full Tri-Craft Campaign',
+          service: 'Full Art Direction',
+          turnaround: '2–3 Weeks',
+          featured: true,
+          prices: { NGN: '₦650,000', USD: '$650', GBP: '£510' },
+          items: ['Creative direction & moodboard', 'Campaign identity + posters', 'Photo lookbook + hero film', 'Priority revisions & master kit']
+        }
+      ]
+    };
+
+    const BUDGET_TIERS = {
+      NGN: ['Under ₦200k', '₦200k – ₦400k', '₦400k – ₦750k', '₦750k – ₦1.5M', '₦1.5M+', 'Custom / To Discuss'],
+      USD: ['Under $200', '$200 – $400', '$400 – $750', '$750 – $1,500', '$1,500+', 'Custom / To Discuss'],
+      GBP: ['Under £160', '£160 – £320', '£320 – £600', '£600 – £1,200', '£1,200+', 'Custom / To Discuss']
+    };
+
+    const SETTINGS_KEY = 'D1G0V_Settings_v2';
+    const INQUIRIES_KEY = 'D1G0V_Inquiries_v2';
+    const CURRENCY_KEY = 'D1G0V_Currency_v2';
+    const DB_NAME = 'D1G0V_Portfolio_DB';
+    const STORE_NAME = 'customWorks';
+    const META_STORE = 'studioMeta';
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        if (!raw) return structuredClone(DEFAULT_SETTINGS);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_SETTINGS),
+          ...parsed,
+          pinnedHero: { ...DEFAULT_SETTINGS.pinnedHero, ...(parsed.pinnedHero || {}) },
+          rates: Array.isArray(parsed.rates) && parsed.rates.length ? parsed.rates : structuredClone(DEFAULT_SETTINGS.rates),
+          hiddenBuiltinIds: Array.isArray(parsed.hiddenBuiltinIds) ? parsed.hiddenBuiltinIds : []
+        };
+      } catch {
+        return structuredClone(DEFAULT_SETTINGS);
+      }
+    }
+
+    function saveSettings() {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    }
+
+    function loadInquiries() {
+      try { return JSON.parse(localStorage.getItem(INQUIRIES_KEY) || '[]'); }
+      catch { return []; }
+    }
+
+    function saveInquiries(list) {
+      localStorage.setItem(INQUIRIES_KEY, JSON.stringify(list.slice(0, 8)));
+    }
+
+    // =========================================================
+    // 2. INDEXEDDB STORAGE (WORKS + PORTRAIT PHOTO)
+    // =========================================================
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 2);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains(META_STORE)) {
+            db.createObjectStore(META_STORE, { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function getCustomWorks() {
+      try {
+        const db = await openDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+      } catch { return []; }
+    }
+
+    async function saveCustomWork(work) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(work);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function deleteCustomWork(id) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getMeta(key) {
+      try {
+        const db = await openDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(META_STORE, 'readonly');
+          const req = tx.objectStore(META_STORE).get(key);
+          req.onsuccess = () => resolve(req.result ? req.result.value : null);
+          req.onerror = () => resolve(null);
+        });
+      } catch { return null; }
+    }
+
+    async function setMeta(key, value) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(META_STORE, 'readwrite');
+        tx.objectStore(META_STORE).put({ key, value });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // =========================================================
+    // 3. PROCEDURAL ARTWORK, MOTION REEL & COLOR EXTRACTION
+    // =========================================================
+    function buildArtworkSVG(artType) {
+      switch (artType) {
+        case 'poster':
+          return `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+            <rect width="800" height="600" fill="#EAE0CC"/>
+            <rect x="44" y="44" width="712" height="512" fill="#182016"/>
+            <circle cx="400" cy="295" r="155" fill="#32402C"/>
+            <circle cx="400" cy="295" r="95" fill="#C2AF88"/>
+            <path d="M120 470 H680" stroke="#EAE0CC" stroke-width="2" stroke-dasharray="6 6"/>
+            <text x="80" y="130" fill="#EAE0CC" font-family="Georgia, serif" font-size="68" font-style="italic">D1G0V</text>
+            <text x="84" y="168" fill="#839773" font-family="monospace" font-size="18" letter-spacing="4">ARCHIVE EDITION — 01</text>
+            <text x="80" y="516" fill="#EAE0CC" font-family="monospace" font-size="16">MORGAN SAMUEL STUDIO • CMYK / OLIVE</text>
+          </svg>`;
+        case 'portrait':
+          return `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="glowP" cx="58%" cy="40%" r="55%">
+                <stop offset="0%" stop-color="#C2AF88" stop-opacity="0.7"/>
+                <stop offset="55%" stop-color="#32402C"/>
+                <stop offset="100%" stop-color="#141B12"/>
+              </radialGradient>
+            </defs>
+            <rect width="800" height="600" fill="url(#glowP)"/>
+            <ellipse cx="420" cy="245" rx="74" ry="92" fill="#182016"/>
+            <path d="M250 570 C255 410, 325 355, 420 355 C515 355, 585 410, 590 570 Z" fill="#182016"/>
+            <circle cx="485" cy="215" r="88" fill="none" stroke="#EAE0CC" stroke-opacity="0.35" stroke-width="1.5"/>
+            <text x="48" y="555" fill="#EAE0CC" font-family="monospace" font-size="15" opacity="0.75">50MM F/1.2 • ISO 160 • 1/250S</text>
+          </svg>`;
+        case 'identity':
+          return `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+            <rect width="800" height="600" fill="#222C1F"/>
+            <rect x="130" y="95" width="240" height="410" rx="18" fill="#EAE0CC"/>
+            <rect x="410" y="145" width="260" height="360" rx="18" fill="#C2AF88"/>
+            <circle cx="250" cy="250" r="56" fill="#222C1F"/>
+            <circle cx="250" cy="250" r="26" fill="#839773"/>
+            <text x="172" y="370" fill="#182016" font-family="Georgia, serif" font-size="32" font-weight="bold">TERRA</text>
+            <text x="172" y="400" fill="#55684B" font-family="monospace" font-size="14">BOTANICAL LAB</text>
+            <rect x="455" y="210" width="170" height="170" rx="85" fill="#182016"/>
+            <path d="M495 295 Q540 225 585 295 Q540 365 495 295 Z" fill="#EAE0CC"/>
+          </svg>`;
+        case 'architecture':
+          return `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+            <rect width="800" height="600" fill="#D9CCB2"/>
+            <polygon points="0,600 0,140 430,60 430,600" fill="#222C1F"/>
+            <polygon points="430,60 800,190 800,600 430,600" fill="#32402C"/>
+            <polygon points="430,220 710,320 710,600 430,600" fill="#C2AF88" opacity="0.65"/>
+            <rect x="120" y="210" width="90" height="170" fill="#EAE0CC"/>
+            <rect x="255" y="185" width="90" height="195" fill="#839773"/>
+            <circle cx="620" cy="115" r="44" fill="#F6F1E6"/>
+          </svg>`;
+        case 'vinyl':
+          return `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+            <rect width="800" height="600" fill="#182016"/>
+            <circle cx="480" cy="300" r="210" fill="#0F140E" stroke="#55684B" stroke-width="2"/>
+            <circle cx="480" cy="300" r="160" fill="none" stroke="#32402C" stroke-width="1.5"/>
+            <circle cx="480" cy="300" r="115" fill="none" stroke="#32402C" stroke-width="1.5"/>
+            <circle cx="480" cy="300" r="74" fill="#C2AF88"/>
+            <circle cx="480" cy="300" r="14" fill="#182016"/>
+            <rect x="95" y="90" width="320" height="420" rx="8" fill="#EAE0CC"/>
+            <text x="125" y="165" fill="#182016" font-family="Georgia, serif" font-size="44" font-style="italic">Silent Moss</text>
+            <text x="125" y="200" fill="#55684B" font-family="monospace" font-size="14">LP-04 / D1G0V AUDIO</text>
+            <path d="M125 390 Q210 310 290 385 T385 350" fill="none" stroke="#222C1F" stroke-width="5"/>
+          </svg>`;
+        case 'stilllife':
+          return `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+            <rect width="800" height="600" fill="#1E261C"/>
+            <rect x="0" y="420" width="800" height="180" fill="#32402C"/>
+            <ellipse cx="400" cy="430" rx="220" ry="30" fill="#141B12" opacity="0.6"/>
+            <rect x="275" y="220" width="120" height="205" rx="60" fill="#C2AF88"/>
+            <rect x="425" y="160" width="110" height="265" rx="14" fill="#EAE0CC" opacity="0.88"/>
+            <circle cx="220" cy="375" r="52" fill="#839773"/>
+            <circle cx="575" cy="145" r="75" fill="#F6F1E6" opacity="0.14"/>
+          </svg>`;
+        default:
+          return buildArtworkSVG('poster');
+      }
+    }
+
+    function attachAnimatedCanvas(canvas, variant) {
+      const ctx = canvas.getContext('2d');
+      let t = 0;
+      let animId = null;
+      let paused = false;
+      let destroyed = false;
+
+      function draw() {
+        if (destroyed) return;
+        const cw = canvas.offsetWidth || 400;
+        const ch = canvas.offsetHeight || 300;
+        const dpr = window.devicePixelRatio > 1 ? 1.5 : 1;
+        const w = canvas.width = Math.round(cw * dpr);
+        const h = canvas.height = Math.round(ch * dpr);
+
+        ctx.fillStyle = '#141B12';
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < 4; i++) {
+          const x = w * (0.25 + 0.5 * Math.sin(t * 0.6 + i * 1.4) * 0.5 + 0.25);
+          const y = h * (0.3 + 0.4 * Math.cos(t * 0.45 + i * 1.9) * 0.5 + 0.2);
+          const rad = Math.min(w, h) * (0.28 + 0.06 * Math.sin(t + i));
+          const grad = ctx.createRadialGradient(x, y, 4, x, y, rad);
+          const color = i % 2 === 0 ? 'rgba(194, 175, 136, 0.36)' : 'rgba(85, 104, 75, 0.55)';
+          grad.addColorStop(0, color);
+          grad.addColorStop(1, 'rgba(20, 27, 18, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(x, y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.strokeStyle = 'rgba(234, 224, 204, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(w * 0.08, h * 0.12, w * 0.84, h * 0.76);
+
+        ctx.beginPath();
+        for (let x = w * 0.14; x < w * 0.86; x += 6) {
+          const amp = variant === 'video-type' ? 28 : 18;
+          const y = h * 0.52 + Math.sin(x * 0.03 + t * 3.5) * amp * Math.cos(t + x * 0.01);
+          if (x === w * 0.14) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#EAE0CC';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#EAE0CC';
+        ctx.font = `${Math.max(11, Math.round(w * 0.024))}px monospace`;
+        const secs = Math.floor(t) % 60;
+        const frames = Math.floor((t * 24) % 24);
+        ctx.fillText(`D1G0V REEL // 00:00:${String(secs).padStart(2, '0')}:${String(frames).padStart(2, '0')} • 24FPS`, w * 0.11, h * 0.83);
+
+        if (!paused) t += 0.025;
+        animId = requestAnimationFrame(draw);
+      }
+
+      draw();
+      return {
+        togglePause: () => { paused = !paused; return paused; },
+        destroy: () => { destroyed = true; if (animId) cancelAnimationFrame(animId); }
+      };
+    }
+
+    function extractPaletteFromDataUrl(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const c = document.createElement('canvas');
+            const size = 36;
+            c.width = size;
+            c.height = size;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, size, size);
+            const data = ctx.getImageData(0, 0, size, size).data;
+            const buckets = new Map();
+            for (let i = 0; i < data.length; i += 16) {
+              const r = Math.round(data[i] / 32) * 32;
+              const g = Math.round(data[i + 1] / 32) * 32;
+              const b = Math.round(data[i + 2] / 32) * 32;
+              const hex = '#' + [r, g, b].map((v) => Math.min(255, v).toString(16).padStart(2, '0')).join('').toUpperCase();
+              buckets.set(hex, (buckets.get(hex) || 0) + 1);
+            }
+            const sorted = [...buckets.entries()].sort((a, b) => b[1] - a[1]).map((e) => e[0]);
+            const result = [];
+            for (const hex of sorted) {
+              if (!result.includes(hex)) result.push(hex);
+              if (result.length >= 4) break;
+            }
+            resolve(result.length ? result : ['#182016', '#32402C', '#EAE0CC', '#C2AF88']);
+          } catch {
+            resolve(['#182016', '#32402C', '#EAE0CC', '#C2AF88']);
+          }
+        };
+        img.onerror = () => resolve(['#182016', '#32402C', '#EAE0CC', '#C2AF88']);
+        img.src = dataUrl;
+      });
+    }
+
+    function safeUrl(raw, allowData = false) {
+      if (!raw || typeof raw !== 'string') return '';
+      const trimmed = raw.trim();
+      if (allowData && /^data:(image|video)\//i.test(trimmed)) return trimmed;
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return '';
+    }
+
+    function parseYouTubeId(url) {
+      if (!url) return null;
+      const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
+      return m ? m[1] : null;
+    }
+
+    function parseVimeoId(url) {
+      if (!url) return null;
+      const m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+      return m ? m[1] : null;
+    }
+
+    function normalizeSocialUrl(raw, type) {
+      const val = (raw || '').trim();
+      if (!val) return '';
+      if (/^https?:\/\//i.test(val)) return val;
+      const handle = val.replace(/^@/, '');
+      if (type === 'instagram') return `https://instagram.com/${encodeURIComponent(handle)}`;
+      if (type === 'x') return `https://x.com/${encodeURIComponent(handle)}`;
+      return '';
+    }
+
+    function escapeHTML(str = '') {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // =========================================================
+    // 4. APPLICATION STATE
+    // =========================================================
+    let settings = loadSettings();
+    let activeCurrency = localStorage.getItem(CURRENCY_KEY) || 'NGN';
+    let allWorks = [];
+    let currentFiltered = [];
+    let currentFilter = 'all';
+    let currentView = 'grid';
+    let searchQuery = '';
+    let currentHeroMode = 'graphic';
+    let activeLightboxIndex = -1;
+    let activeLightboxCtrl = null;
+    let activeHeroCtrl = null;
+    let galleryCanvasCtrls = [];
+    let editingWorkId = null;
+    let pendingFiles = []; // { name, dataUrl, mediaType, palette }
+    let currentPortraitDataUrl = null;
+
+    const worksGrid = document.getElementById('worksGrid');
+    const workCountStat = document.getElementById('workCountStat');
+
+    // =========================================================
+    // 5. APPLY SETTINGS TO UI (PROFILE, RATES, SOCIALS, BUDGET)
+    // =========================================================
+    function applySettingsUI() {
+      const initials = settings.brand.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase() || 'D1G';
+      document.getElementById('brandMark').textContent = initials;
+      document.getElementById('navBrandName').textContent = settings.brand;
+      document.getElementById('navBrandSub').textContent = `${settings.founder.toUpperCase()} STUDIO`;
+      document.getElementById('footerBrand').textContent = settings.brand;
+      document.getElementById('footerOwner').textContent = settings.founder;
+      document.getElementById('aboutFounderName').textContent = settings.founder;
+      document.getElementById('aboutCaptionName').textContent = `${settings.founder.toUpperCase()} // FOUNDER`;
+      document.getElementById('aboutCaptionStudio').textContent = `${settings.brand.toUpperCase()} STUDIO`;
+
+      document.getElementById('heroAvailability').textContent = settings.availability;
+      const dot = document.getElementById('statusDot');
+      dot.className = settings.availability === 'AVAILABLE FOR COMMISSIONS' ? 'pulse-dot' : 'pulse-dot amber';
+
+      document.getElementById('heroBioCopy').textContent = settings.heroBio;
+      document.getElementById('aboutParagraph1').textContent = settings.about1;
+      document.getElementById('aboutParagraph2').textContent = settings.about2;
+
+      const email = settings.email || 'Morgansamuel65@gmail.com';
+      document.getElementById('contactEmailDisplay').textContent = email;
+      document.getElementById('directMailLink').href = `mailto:${encodeURIComponent(email)}`;
+      document.getElementById('footerEmailLink').textContent = email;
+      document.getElementById('footerEmailLink').href = `mailto:${encodeURIComponent(email)}`;
+      document.getElementById('contactLocationDisplay').textContent = settings.location || 'Lagos, Nigeria • Global';
+
+      renderSocialLinks();
+      renderRates();
+      renderBudgetOptions();
+      renderInquiries();
+    }
+
+    function renderSocialLinks() {
+      const grid = document.getElementById('contactSocialGrid');
+      grid.innerHTML = '';
+
+      const links = [];
+      const waDigits = (settings.whatsapp || '').replace(/\D/g, '');
+      if (waDigits) {
+        links.push({ label: 'WhatsApp', href: `https://wa.me/${waDigits}` });
+      }
+      const ig = normalizeSocialUrl(settings.instagram, 'instagram');
+      if (ig) links.push({ label: 'Instagram', href: ig });
+      const be = safeUrl(settings.behance);
+      if (be) links.push({ label: 'Behance', href: be });
+      const yt = safeUrl(settings.youtube);
+      if (yt) links.push({ label: 'YouTube', href: yt });
+      const xUrl = normalizeSocialUrl(settings.x, 'x');
+      if (xUrl) links.push({ label: 'X / Twitter', href: xUrl });
+      const tt = safeUrl(settings.tiktok);
+      if (tt) links.push({ label: 'TikTok / Vimeo', href: tt });
+
+      if (!links.length) {
+        const promptBtn = document.createElement('button');
+        promptBtn.type = 'button';
+        promptBtn.className = 'social-pill';
+        promptBtn.textContent = '+ Add WhatsApp, Instagram, Behance or YouTube';
+        promptBtn.onclick = () => openSettingsModal('socials');
+        grid.appendChild(promptBtn);
+        return;
+      }
+
+      links.forEach((lnk) => {
+        const a = document.createElement('a');
+        a.className = 'social-pill';
+        a.href = lnk.href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = `${lnk.label} ↗`;
+        grid.appendChild(a);
+      });
+    }
+
+    function renderRates() {
+      const grid = document.getElementById('ratesGrid');
+      grid.innerHTML = '';
+      settings.rates.forEach((pkg) => {
+        const card = document.createElement('article');
+        card.className = 'rate-card' + (pkg.featured ? ' featured' : '');
+        const price = (pkg.prices && pkg.prices[activeCurrency]) || pkg.prices?.NGN || 'Custom';
+        card.innerHTML = `
+          <div>
+            <div class="rate-top">
+              <span class="tag ${pkg.featured ? 'tag-beige' : ''}" style="font-size:0.64rem;padding:4px 9px;">${escapeHTML(pkg.tag)}</span>
+              <span class="rate-meta">${escapeHTML(pkg.turnaround)}</span>
+            </div>
+            <h3>${escapeHTML(pkg.name)}</h3>
+            <div class="rate-price">${escapeHTML(price)}</div>
+            <div class="rate-meta" style="margin-bottom:16px;">Starting estimate • ${escapeHTML(pkg.service)}</div>
+            <ul class="rate-list">
+              ${(pkg.items || []).map((it) => `<li>${escapeHTML(it)}</li>`).join('')}
+            </ul>
+          </div>
+          <button type="button" class="btn ${pkg.featured ? 'btn-olive' : 'btn-beige'} btn-sm" style="width:100%;" data-book-pkg="${escapeHTML(pkg.id)}">
+            Book This Package →
+          </button>
+        `;
+        card.querySelector('[data-book-pkg]').addEventListener('click', () => {
+          selectPackageForBrief(pkg);
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function selectPackageForBrief(pkg) {
+      document.querySelectorAll('#serviceChips .chip-check').forEach((chip) => {
+        chip.classList.toggle('selected', chip.dataset.service === pkg.service);
+      });
+      const price = (pkg.prices && pkg.prices[activeCurrency]) || '';
+      const notes = document.getElementById('briefNotes');
+      notes.value = `Interested in the "${pkg.name}" package (${price}, est. ${pkg.turnaround}).\nProject details: `;
+      document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => notes.focus(), 500);
+      showToast(`${pkg.name} loaded into brief`);
+    }
+
+    function renderBudgetOptions() {
+      const sel = document.getElementById('budgetSelect');
+      const prevIdx = Math.max(0, sel.selectedIndex);
+      const list = BUDGET_TIERS[activeCurrency] || BUDGET_TIERS.NGN;
+      sel.innerHTML = list.map((label) => `<option>${escapeHTML(label)}</option>`).join('');
+      if (prevIdx < list.length) sel.selectedIndex = prevIdx;
+    }
+
+    function renderInquiries() {
+      const list = loadInquiries();
+      const wrap = document.getElementById('inquiryLogWrap');
+      const box = document.getElementById('inquiryLogList');
+      if (!list.length) {
+        wrap.style.display = 'none';
+        return;
+      }
+      wrap.style.display = 'block';
+      box.innerHTML = list.map((inq, idx) => `
+        <div class="inquiry-item">
+          <div>
+            <strong>${escapeHTML(inq.name)}</strong> — <span style="color:var(--ink-muted);">${escapeHTML(inq.services)} • ${escapeHTML(inq.budget)}</span>
+            <div class="mono" style="font-size:0.66rem;color:var(--olive-sage);">${escapeHTML(inq.date)}</div>
+          </div>
+          <button type="button" class="btn btn-outline-dark btn-sm" style="padding:4px 9px;font-size:0.68rem;" data-copy-inq="${idx}">Copy</button>
+        </div>
+      `).join('');
+      box.querySelectorAll('[data-copy-inq]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = list[Number(btn.dataset.copyInq)];
+          if (item) {
+            navigator.clipboard?.writeText(item.formatted);
+            showToast('Saved brief copied');
+          }
+        });
+      });
+    }
+
+    // =========================================================
+    // 6. WORKS LOADING, COUNTERS & RENDERING
+    // =========================================================
+    function destroyGalleryCanvases() {
+      galleryCanvasCtrls.forEach((c) => c.destroy());
+      galleryCanvasCtrls = [];
+    }
+
+    async function refreshWorks() {
+      const custom = await getCustomWorks();
+      const hidden = new Set(settings.hiddenBuiltinIds || []);
+      const visibleBuiltin = BUILTIN_WORKS.filter((w) => !hidden.has(w.id));
+      allWorks = [...custom.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), ...visibleBuiltin];
+
+      workCountStat.textContent = String(allWorks.length).padStart(2, '0');
+      const restoreBtn = document.getElementById('restoreHiddenBtn');
+      restoreBtn.style.display = hidden.size > 0 ? 'inline-flex' : 'none';
+      document.getElementById('vaultSummary').textContent =
+        `${custom.length} custom upload${custom.length === 1 ? '' : 's'} + ${visibleBuiltin.length} archive piece${visibleBuiltin.length === 1 ? '' : 's'}${hidden.size ? ` (${hidden.size} hidden)` : ''}.`;
+
+      renderFilterPills();
+      renderGallery();
+      setHeroStage(currentHeroMode);
+    }
+
+    function renderFilterPills() {
+      const cats = [
+        { key: 'all', label: 'All Works' },
+        { key: 'Graphic Design', label: 'Graphic Design' },
+        { key: 'Photography', label: 'Photography' },
+        { key: 'Videography', label: 'Videography' }
+      ];
+      const container = document.getElementById('filterPills');
+      container.innerHTML = '';
+      cats.forEach((c) => {
+        const count = c.key === 'all' ? allWorks.length : allWorks.filter((w) => w.category === c.key).length;
+        const btn = document.createElement('button');
+        btn.className = 'filter-btn' + (currentFilter === c.key ? ' active' : '');
+        btn.textContent = `${c.label} (${count})`;
+        btn.addEventListener('click', () => {
+          currentFilter = c.key;
+          renderFilterPills();
+          renderGallery();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function isPinnedHero(workId) {
+      return Object.values(settings.pinnedHero || {}).includes(workId);
+    }
+
+    function renderGallery() {
+      destroyGalleryCanvases();
+      worksGrid.className = currentView === 'list' ? 'works-grid list-view' : 'works-grid';
+
+      const q = searchQuery.trim().toLowerCase();
+      currentFiltered = allWorks.filter((item) => {
+        const matchesCat = currentFilter === 'all' || item.category === currentFilter;
+        const matchesQuery = !q ||
+          (item.title || '').toLowerCase().includes(q) ||
+          (item.client || '').toLowerCase().includes(q) ||
+          (item.specs || '').toLowerCase().includes(q) ||
+          (item.category || '').toLowerCase().includes(q);
+        return matchesCat && matchesQuery;
+      });
+
+      if (!currentFiltered.length) {
+        worksGrid.innerHTML = `
+          <div style="grid-column: 1 / -1; text-align: center; padding: 54px 20px; border: 1px dashed var(--border-olive); border-radius: var(--radius-lg);">
+            <p class="serif" style="font-size: 1.8rem; margin-bottom: 8px;">No works match this filter yet.</p>
+            <p style="color: var(--beige-sand); font-size: 0.9rem;">Try clearing your search or click <strong>+ Add Work</strong> to upload new pieces.</p>
+          </div>`;
+        return;
+      }
+
+      worksGrid.innerHTML = '';
+      currentFiltered.forEach((work, index) => {
+        const card = document.createElement('article');
+        card.className = 'work-card';
+        card.setAttribute('data-cursor', work.category === 'Videography' ? 'PLAY' : 'VIEW');
+
+        const thumb = document.createElement('div');
+        thumb.className = 'work-thumb';
+        const src = safeUrl(work.mediaDataUrl, true) || safeUrl(work.mediaUrl, false);
+
+        if (src) {
+          const ytId = parseYouTubeId(src);
+          if (ytId) {
+            const img = document.createElement('img');
+            img.src = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+            img.alt = work.title;
+            img.onerror = () => { thumb.insertAdjacentHTML('afterbegin', buildArtworkSVG('vinyl')); img.remove(); };
+            thumb.appendChild(img);
+          } else if (work.mediaType === 'video' || /\.(mp4|webm|mov)(\?.*)?$/i.test(src)) {
+            const vid = document.createElement('video');
+            vid.src = src;
+            vid.muted = true;
+            vid.loop = true;
+            vid.playsInline = true;
+            card.addEventListener('mouseenter', () => vid.play().catch(() => {}));
+            card.addEventListener('mouseleave', () => vid.pause());
+            thumb.appendChild(vid);
+          } else if (parseVimeoId(src)) {
+            thumb.innerHTML = buildArtworkSVG('vinyl');
+          } else {
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = work.title;
+            thumb.appendChild(img);
+          }
+        } else if (work.artType && work.artType.startsWith('video')) {
+          const canvas = document.createElement('canvas');
+          thumb.appendChild(canvas);
+          galleryCanvasCtrls.push(attachAnimatedCanvas(canvas, work.artType));
+        } else {
+          thumb.innerHTML = buildArtworkSVG(work.artType);
+        }
+
+        const badges = document.createElement('div');
+        badges.className = 'work-badges';
+        badges.innerHTML = `
+          <div class="badge-group">
+            <span class="badge-cat">${escapeHTML(work.category)}</span>
+            ${isPinnedHero(work.id) ? '<span class="badge-pin">HERO</span>' : ''}
+          </div>
+          <span class="badge-year">${escapeHTML(work.year)}</span>
+        `;
+        thumb.appendChild(badges);
+
+        if (work.category === 'Videography') {
+          const playOverlay = document.createElement('div');
+          playOverlay.className = 'play-indicator';
+          playOverlay.innerHTML = `<div class="play-circle">▶</div>`;
+          thumb.appendChild(playOverlay);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'work-body';
+        body.innerHTML = `
+          <div>
+            <h3 class="work-title">${escapeHTML(work.title)}</h3>
+            <p class="work-desc">${escapeHTML(work.description)}</p>
+          </div>
+          <div class="work-meta">
+            <span>${escapeHTML(work.client)}</span>
+            <span>${escapeHTML(work.format || work.category)}</span>
+          </div>
+        `;
+
+        card.appendChild(thumb);
+        card.appendChild(body);
+        card.addEventListener('click', () => openLightboxByIndex(index));
+        worksGrid.appendChild(card);
+      });
+    }
+
+    // =========================================================
+    // 7. HERO STAGE INTERACTIVE SWITCHER
+    // =========================================================
+    function heroModeFromCategory(cat) {
+      if (cat === 'Photography') return 'photo';
+      if (cat === 'Videography') return 'video';
+      return 'graphic';
+    }
+
+    function setHeroStage(mode) {
+      if (activeHeroCtrl) { activeHeroCtrl.destroy(); activeHeroCtrl = null; }
+      currentHeroMode = mode;
+
+      const pinnedId = settings.pinnedHero?.[mode];
+      const work = allWorks.find((w) => w.id === pinnedId)
+        || allWorks.find((w) => heroModeFromCategory(w.category) === mode)
+        || BUILTIN_WORKS[mode === 'photo' ? 1 : mode === 'video' ? 2 : 0];
+
+      const vp = document.getElementById('heroViewport');
+      vp.innerHTML = '';
+
+      const src = safeUrl(work.mediaDataUrl, true) || safeUrl(work.mediaUrl, false);
+      if (src) {
+        const ytId = parseYouTubeId(src);
+        if (ytId) {
+          const img = document.createElement('img');
+          img.src = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+          img.alt = work.title;
+          vp.appendChild(img);
+        } else if (work.mediaType === 'video' || /\.(mp4|webm|mov)(\?.*)?$/i.test(src)) {
+          const vid = document.createElement('video');
+          vid.src = src;
+          vid.muted = true;
+          vid.loop = true;
+          vid.autoplay = true;
+          vid.playsInline = true;
+          vp.appendChild(vid);
+        } else {
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = work.title;
+          vp.appendChild(img);
+        }
+      } else if (work.artType && work.artType.startsWith('video')) {
+        const c = document.createElement('canvas');
+        vp.appendChild(c);
+        activeHeroCtrl = attachAnimatedCanvas(c, work.artType);
+      } else {
+        vp.innerHTML = buildArtworkSVG(work.artType);
+      }
+
+      const hud = document.createElement('div');
+      hud.className = 'stage-hud';
+      hud.innerHTML = `
+        <div class="hud-row">
+          <span class="rec-badge"><span class="rec-dot"></span> ${escapeHTML(settings.brand)} LIVE</span>
+          <span>${escapeHTML(settings.founder.toUpperCase())}</span>
+        </div>
+        <div class="hud-row">
+          <span>PALETTE: OLIVE / BEIGE</span>
+          <span>${mode === 'video' ? '4K • 24FPS' : mode === 'photo' ? 'RAW • 35MM' : 'CMYK • SVG'}</span>
+        </div>`;
+      vp.appendChild(hud);
+
+      const tagLabel = mode === 'video' ? '4K / 24FPS REEL' : mode === 'photo' ? 'STUDIO / 50MM' : 'VECTOR / PRINT';
+      document.getElementById('stageFormatTag').textContent = tagLabel;
+      document.getElementById('stageTitle').textContent = work.title;
+      document.getElementById('stageMeta').textContent = `${work.client} • ${work.specs}`;
+      document.getElementById('inspectHeroWork').onclick = () => openLightbox(work);
+    }
+
+    document.querySelectorAll('#heroStageTabs .stage-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#heroStageTabs .stage-tab').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        setHeroStage(btn.dataset.mode);
+      });
+    });
+
+    // =========================================================
+    // 8. LIGHTBOX MODAL (WITH PREV / NEXT + KEYBOARD NAV)
+    // =========================================================
+    const lightboxModal = document.getElementById('lightboxModal');
+    const lightboxMedia = document.getElementById('lightboxMedia');
+
+    function openLightboxByIndex(idx) {
+      if (!currentFiltered.length) return;
+      activeLightboxIndex = (idx + currentFiltered.length) % currentFiltered.length;
+      openLightbox(currentFiltered[activeLightboxIndex]);
+    }
+
+    function openLightbox(work) {
+      if (activeLightboxCtrl) { activeLightboxCtrl.destroy(); activeLightboxCtrl = null; }
+      const idxInFiltered = currentFiltered.findIndex((w) => w.id === work.id);
+      activeLightboxIndex = idxInFiltered;
+
+      lightboxMedia.innerHTML = '';
+
+      if (currentFiltered.length > 1 && idxInFiltered >= 0) {
+        const prevBtn = document.createElement('button');
+        prevBtn.className = 'lb-nav-btn lb-prev';
+        prevBtn.setAttribute('aria-label', 'Previous work');
+        prevBtn.textContent = '‹';
+        prevBtn.onclick = () => openLightboxByIndex(activeLightboxIndex - 1);
+
+        const nextBtn = document.createElement('button');
+        nextBtn.className = 'lb-nav-btn lb-next';
+        nextBtn.setAttribute('aria-label', 'Next work');
+        nextBtn.textContent = '›';
+        nextBtn.onclick = () => openLightboxByIndex(activeLightboxIndex + 1);
+
+        lightboxMedia.appendChild(prevBtn);
+        lightboxMedia.appendChild(nextBtn);
+      }
+
+      const src = safeUrl(work.mediaDataUrl, true) || safeUrl(work.mediaUrl, false);
+      if (src) {
+        const ytId = parseYouTubeId(src);
+        const vimeoId = parseVimeoId(src);
+        if (ytId) {
+          const ifr = document.createElement('iframe');
+          ifr.src = `https://www.youtube.com/embed/${ytId}`;
+          ifr.style.width = '100%';
+          ifr.style.height = '400px';
+          ifr.style.border = 'none';
+          ifr.allowFullscreen = true;
+          lightboxMedia.appendChild(ifr);
+        } else if (vimeoId) {
+          const ifr = document.createElement('iframe');
+          ifr.src = `https://player.vimeo.com/video/${vimeoId}`;
+          ifr.style.width = '100%';
+          ifr.style.height = '400px';
+          ifr.style.border = 'none';
+          ifr.allowFullscreen = true;
+          lightboxMedia.appendChild(ifr);
+        } else if (work.mediaType === 'video' || /\.(mp4|webm|mov)(\?.*)?$/i.test(src)) {
+          const vid = document.createElement('video');
+          vid.src = src;
+          vid.controls = true;
+          vid.autoplay = true;
+          vid.style.width = '100%';
+          lightboxMedia.appendChild(vid);
+        } else {
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = work.title;
+          lightboxMedia.appendChild(img);
+        }
+      } else if (work.artType && work.artType.startsWith('video')) {
+        const canvas = document.createElement('canvas');
+        canvas.style.width = '100%';
+        canvas.style.height = '380px';
+        lightboxMedia.appendChild(canvas);
+        activeLightboxCtrl = attachAnimatedCanvas(canvas, work.artType);
+
+        const ctrlBtn = document.createElement('button');
+        ctrlBtn.className = 'btn btn-beige btn-sm';
+        ctrlBtn.style.marginTop = '12px';
+        ctrlBtn.textContent = '⏸ Pause Reel';
+        ctrlBtn.onclick = () => {
+          const paused = activeLightboxCtrl.togglePause();
+          ctrlBtn.textContent = paused ? '▶ Resume Reel' : '⏸ Pause Reel';
+        };
+        lightboxMedia.appendChild(ctrlBtn);
+      } else {
+        lightboxMedia.insertAdjacentHTML('beforeend', buildArtworkSVG(work.artType));
+      }
+
+      document.getElementById('lbCategory').textContent = work.category;
+      document.getElementById('lbCounter').textContent =
+        idxInFiltered >= 0 ? `${idxInFiltered + 1} / ${currentFiltered.length}` : '';
+      document.getElementById('lbTitle').textContent = work.title;
+      document.getElementById('lbDesc').textContent = work.description;
+
+      document.getElementById('lbSpecs').innerHTML = `
+        <div class="spec-row"><span>CLIENT / SERIES</span><span>${escapeHTML(work.client)}</span></div>
+        <div class="spec-row"><span>YEAR</span><span>${escapeHTML(work.year)}</span></div>
+        <div class="spec-row"><span>FORMAT</span><span>${escapeHTML(work.format || work.category)}</span></div>
+        <div class="spec-row"><span>GEAR / TOOLS</span><span>${escapeHTML(work.specs)}</span></div>
+      `;
+
+      const palRow = document.getElementById('lbPalette');
+      palRow.innerHTML = '';
+      (work.palette || ['#182016', '#32402C', '#EAE0CC', '#C2AF88']).forEach((hex) => {
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.className = 'swatch';
+        sw.style.background = hex;
+        sw.title = `Copy ${hex}`;
+        sw.onclick = () => {
+          navigator.clipboard?.writeText(hex);
+          showToast(`Copied ${hex}`);
+        };
+        palRow.appendChild(sw);
+      });
+
+      const bookBtn = document.getElementById('lbBookSimilar');
+      bookBtn.onclick = () => {
+        closeLightboxModal();
+        document.querySelectorAll('#serviceChips .chip-check').forEach((c) => {
+          c.classList.toggle('selected', c.dataset.service === work.category);
+        });
+        document.getElementById('briefNotes').value = `Inspired by "${work.title}" (${work.category}).\nMy project concept: `;
+      };
+
+      const pinBtn = document.getElementById('lbPinBtn');
+      const mode = heroModeFromCategory(work.category);
+      pinBtn.textContent = settings.pinnedHero?.[mode] === work.id ? 'Pinned on Hero' : 'Pin to Hero';
+      pinBtn.onclick = () => {
+        settings.pinnedHero[mode] = work.id;
+        saveSettings();
+        setHeroStage(mode);
+        document.querySelectorAll('#heroStageTabs .stage-tab').forEach((b) => {
+          b.classList.toggle('active', b.dataset.mode === mode);
+        });
+        renderGallery();
+        pinBtn.textContent = 'Pinned on Hero';
+        showToast(`Pinned to Hero ${mode.toUpperCase()} tab`);
+      };
+
+      const editBtn = document.getElementById('lbEditBtn');
+      const delBtn = document.getElementById('lbDeleteBtn');
+      if (work.isCustom) {
+        editBtn.style.display = 'inline-flex';
+        editBtn.onclick = () => {
+          closeLightboxModal();
+          openEditModal(work);
+        };
+        delBtn.textContent = 'Delete';
+        delBtn.onclick = async () => {
+          await deleteCustomWork(work.id);
+          closeLightboxModal();
+          await refreshWorks();
+          showToast('Work deleted from vault');
+        };
+      } else {
+        editBtn.style.display = 'none';
+        delBtn.textContent = 'Hide Sample';
+        delBtn.onclick = async () => {
+          if (!settings.hiddenBuiltinIds.includes(work.id)) {
+            settings.hiddenBuiltinIds.push(work.id);
+            saveSettings();
+          }
+          closeLightboxModal();
+          await refreshWorks();
+          showToast('Sample hidden (restore anytime below gallery)');
+        };
+      }
+
+      lightboxModal.classList.add('open');
+    }
+
+    function closeLightboxModal() {
+      if (activeLightboxCtrl) { activeLightboxCtrl.destroy(); activeLightboxCtrl = null; }
+      lightboxModal.classList.remove('open');
+      lightboxMedia.innerHTML = '';
+    }
+
+    document.getElementById('closeLightbox').addEventListener('click', closeLightboxModal);
+    lightboxModal.addEventListener('click', (e) => {
+      if (e.target === lightboxModal) closeLightboxModal();
+    });
+
+    document.getElementById('restoreHiddenBtn').addEventListener('click', async () => {
+      settings.hiddenBuiltinIds = [];
+      saveSettings();
+      await refreshWorks();
+      showToast('All archive samples restored');
+    });
+
+    // =========================================================
+    // 9. ADD / EDIT WORK MODAL (MULTI-FILE + AUTO PALETTE)
+    // =========================================================
+    const addModal = document.getElementById('addWorkModal');
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const previewStrip = document.getElementById('uploadPreviewStrip');
+
+    function resetAddFormState() {
+      editingWorkId = null;
+      pendingFiles = [];
+      document.getElementById('addWorkForm').reset();
+      document.getElementById('workYearInput').value = String(new Date().getFullYear());
+      document.getElementById('addModalHeading').textContent = 'Add Images, Graphics or Videos';
+      document.getElementById('addWorkSubmitBtn').textContent = 'Publish to D1G0V Portfolio →';
+      document.getElementById('dropLabel').textContent = 'Drop images, graphics, or MP4/WebM videos here (or click to browse)';
+      previewStrip.innerHTML = '';
+      document.getElementById('extractedPaletteWrap').style.display = 'none';
+    }
+
+    function openAddModal() {
+      resetAddFormState();
+      addModal.classList.add('open');
+    }
+
+    function openEditModal(work) {
+      resetAddFormState();
+      editingWorkId = work.id;
+      document.getElementById('addModalHeading').textContent = 'Edit Project Details';
+      document.getElementById('addWorkSubmitBtn').textContent = 'Save Changes →';
+      document.getElementById('workTitleInput').value = work.title || '';
+      document.getElementById('workCatInput').value = work.category || 'Graphic Design';
+      document.getElementById('workClientInput').value = work.client || '';
+      document.getElementById('workSpecsInput').value = work.specs || '';
+      document.getElementById('workYearInput').value = work.year || String(new Date().getFullYear());
+      document.getElementById('workDescInput').value = work.description || '';
+      document.getElementById('mediaUrlInput').value = work.mediaUrl || '';
+      document.getElementById('workPinCheckbox').checked = isPinnedHero(work.id);
+      if (work.palette && work.palette.length) {
+        renderExtractedPalette(work.palette);
+      }
+      addModal.classList.add('open');
+    }
+
+    function closeAddModal() {
+      addModal.classList.remove('open');
+      resetAddFormState();
+    }
+
+    document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
+    document.getElementById('heroAddBtn').addEventListener('click', openAddModal);
+    document.getElementById('closeAddModal').addEventListener('click', closeAddModal);
+    addModal.addEventListener('click', (e) => { if (e.target === addModal) closeAddModal(); });
+
+    dropzone.addEventListener('click', (e) => {
+      if (e.target.closest('.preview-remove')) return;
+      fileInput.click();
+    });
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files?.length) handleSelectedFiles([...e.dataTransfer.files]);
+    });
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files?.length) handleSelectedFiles([...e.target.files]);
+    });
+
+    async function handleSelectedFiles(files) {
+      for (const file of files) {
+        const dataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.readAsDataURL(file);
+        });
+        const mediaType = file.type.startsWith('video') ? 'video' : 'image';
+        const palette = mediaType === 'image' ? await extractPaletteFromDataUrl(dataUrl) : ['#182016', '#32402C', '#EAE0CC', '#C2AF88'];
+        pendingFiles.push({ name: file.name, dataUrl, mediaType, palette });
+      }
+      if (pendingFiles.length && !document.getElementById('workTitleInput').value.trim()) {
+        document.getElementById('workTitleInput').value = pendingFiles[0].name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+      }
+      if (pendingFiles.length && pendingFiles[0].mediaType === 'video') {
+        document.getElementById('workCatInput').value = 'Videography';
+      }
+      renderUploadPreviews();
+    }
+
+    function renderUploadPreviews() {
+      previewStrip.innerHTML = '';
+      if (!pendingFiles.length) {
+        document.getElementById('dropLabel').textContent = 'Drop images, graphics, or MP4/WebM videos here (or click to browse)';
+        document.getElementById('extractedPaletteWrap').style.display = 'none';
+        return;
+      }
+      document.getElementById('dropLabel').textContent = `${pendingFiles.length} file${pendingFiles.length > 1 ? 's' : ''} ready to publish`;
+      pendingFiles.forEach((f, idx) => {
+        const item = document.createElement('div');
+        item.className = 'preview-item';
+        if (f.mediaType === 'video') {
+          item.innerHTML = `<video src="${f.dataUrl}" muted></video>`;
+        } else {
+          item.innerHTML = `<img src="${f.dataUrl}" alt="${escapeHTML(f.name)}" />`;
+        }
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'preview-remove';
+        rm.textContent = '✕';
+        rm.onclick = (ev) => {
+          ev.stopPropagation();
+          pendingFiles.splice(idx, 1);
+          renderUploadPreviews();
+        };
+        item.appendChild(rm);
+        previewStrip.appendChild(item);
+      });
+      renderExtractedPalette(pendingFiles[0].palette);
+    }
+
+    function renderExtractedPalette(palette) {
+      const wrap = document.getElementById('extractedPaletteWrap');
+      const row = document.getElementById('extractedPalettePreview');
+      wrap.style.display = 'block';
+      row.innerHTML = palette.map((hex) => `<span class="swatch" style="background:${hex};" title="${hex}"></span>`).join('');
+    }
+
+    document.getElementById('addWorkForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const urlVal = document.getElementById('mediaUrlInput').value.trim();
+      const baseTitle = document.getElementById('workTitleInput').value.trim();
+      const category = document.getElementById('workCatInput').value;
+      const client = document.getElementById('workClientInput').value.trim() || `${settings.brand} Studio`;
+      const specs = document.getElementById('workSpecsInput').value.trim() || 'Custom Upload';
+      const year = document.getElementById('workYearInput').value.trim() || String(new Date().getFullYear());
+      const description = document.getElementById('workDescInput').value.trim();
+      const shouldPin = document.getElementById('workPinCheckbox').checked;
+
+      if (editingWorkId) {
+        const existing = allWorks.find((w) => w.id === editingWorkId);
+        if (!existing) return;
+        const firstNew = pendingFiles[0];
+        const updated = {
+          ...existing,
+          title: baseTitle,
+          category,
+          year,
+          client,
+          specs,
+          format: category,
+          description,
+          mediaDataUrl: firstNew ? firstNew.dataUrl : existing.mediaDataUrl,
+          mediaUrl: urlVal || (firstNew ? null : existing.mediaUrl),
+          mediaType: firstNew ? firstNew.mediaType : (urlVal ? detectUrlMediaType(urlVal) : existing.mediaType),
+          palette: firstNew ? firstNew.palette : existing.palette
+        };
+        await saveCustomWork(updated);
+        if (shouldPin) {
+          settings.pinnedHero[heroModeFromCategory(category)] = updated.id;
+          saveSettings();
+        }
+        closeAddModal();
+        await refreshWorks();
+        showToast('Project updated');
+        return;
+      }
+
+      if (!pendingFiles.length && !urlVal) {
+        showToast('Upload a file or paste a media URL');
+        return;
+      }
+
+      let pinnedId = null;
+      if (pendingFiles.length) {
+        for (let i = 0; i < pendingFiles.length; i++) {
+          const f = pendingFiles[i];
+          const id = 'custom_' + Date.now() + '_' + i;
+          const work = {
+            id,
+            isCustom: true,
+            createdAt: Date.now() + i,
+            title: pendingFiles.length > 1 ? `${baseTitle} (${i + 1})` : baseTitle,
+            category: f.mediaType === 'video' ? 'Videography' : category,
+            year,
+            client,
+            specs,
+            format: f.mediaType === 'video' ? 'Video Upload' : category,
+            description,
+            mediaDataUrl: f.dataUrl,
+            mediaUrl: null,
+            mediaType: f.mediaType,
+            palette: f.palette
+          };
+          await saveCustomWork(work);
+          if (i === 0) pinnedId = work.id;
+        }
+      } else {
+        const id = 'custom_' + Date.now();
+        const work = {
+          id,
+          isCustom: true,
+          createdAt: Date.now(),
+          title: baseTitle,
+          category,
+          year,
+          client,
+          specs,
+          format: category,
+          description,
+          mediaDataUrl: null,
+          mediaUrl: urlVal,
+          mediaType: detectUrlMediaType(urlVal),
+          palette: ['#182016', '#32402C', '#EAE0CC', '#C2AF88']
+        };
+        await saveCustomWork(work);
+        pinnedId = work.id;
+      }
+
+      if (shouldPin && pinnedId) {
+        settings.pinnedHero[heroModeFromCategory(category)] = pinnedId;
+        saveSettings();
+      }
+
+      closeAddModal();
+      await refreshWorks();
+      showToast(`Published to ${settings.brand} Portfolio!`);
+      document.getElementById('works').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    function detectUrlMediaType(urlVal) {
+      if (parseYouTubeId(urlVal) || parseVimeoId(urlVal)) return 'embed';
+      if (/\.(mp4|webm|mov)(\?.*)?$/i.test(urlVal)) return 'video';
+      return 'image';
+    }
+
+    // =========================================================
+    // 10. PORTRAIT PHOTO UPLOAD
+    // =========================================================
+    async function renderPortrait() {
+      const box = document.getElementById('morganPortraitArt');
+      const saved = await getMeta('portraitDataUrl');
+      currentPortraitDataUrl = saved;
+      const resetBtn = document.getElementById('resetPortraitBtn');
+
+      if (saved && safeUrl(saved, true)) {
+        box.innerHTML = `<img src="${saved}" alt="${escapeHTML(settings.founder)} portrait" />`;
+        resetBtn.style.display = 'inline-flex';
+      } else {
+        box.innerHTML = `
+          <svg viewBox="0 0 600 690" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="bgM" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#222C1F"/>
+                <stop offset="100%" stop-color="#141B12"/>
+              </linearGradient>
+            </defs>
+            <rect width="600" height="690" fill="url(#bgM)"/>
+            <circle cx="300" cy="260" r="175" fill="#32402C"/>
+            <circle cx="345" cy="215" r="95" fill="#C2AF88" opacity="0.85"/>
+            <ellipse cx="290" cy="255" rx="66" ry="84" fill="#182016"/>
+            <path d="M135 670 C145 455, 210 385, 295 385 C385 385, 455 455, 465 670 Z" fill="#182016"/>
+            <rect x="44" y="44" width="512" height="602" fill="none" stroke="#EAE0CC" stroke-opacity="0.24" stroke-width="1.5"/>
+            <text x="68" y="610" fill="#EAE0CC" font-family="Georgia, serif" font-size="38" font-style="italic">${escapeHTML(settings.founder)}</text>
+          </svg>`;
+        resetBtn.style.display = 'none';
+      }
+    }
+
+    document.getElementById('uploadPortraitBtn').addEventListener('click', () => {
+      document.getElementById('portraitInput').click();
+    });
+    document.getElementById('portraitInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        await setMeta('portraitDataUrl', reader.result);
+        await renderPortrait();
+        showToast('Portrait updated!');
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('resetPortraitBtn').addEventListener('click', async () => {
+      await setMeta('portraitDataUrl', null);
+      await renderPortrait();
+      showToast('Portrait reset to studio artwork');
+    });
+
+    // =========================================================
+    // 11. STUDIO SETTINGS MODAL (PROFILE, SOCIALS, RATES)
+    // =========================================================
+    const settingsModal = document.getElementById('settingsModal');
+
+    function openSettingsModal(initialTab = 'profile') {
+      document.getElementById('setBrand').value = settings.brand;
+      document.getElementById('setFounder').value = settings.founder;
+      document.getElementById('setAvailability').value = settings.availability;
+      document.getElementById('setLocation').value = settings.location;
+      document.getElementById('setHeroBio').value = settings.heroBio;
+      document.getElementById('setAbout1').value = settings.about1;
+      document.getElementById('setAbout2').value = settings.about2;
+
+      document.getElementById('setEmail').value = settings.email;
+      document.getElementById('setWhatsApp').value = settings.whatsapp;
+      document.getElementById('setInstagram').value = settings.instagram;
+      document.getElementById('setBehance').value = settings.behance;
+      document.getElementById('setYouTube').value = settings.youtube;
+      document.getElementById('setX').value = settings.x;
+      document.getElementById('setTikTok').value = settings.tiktok;
+
+      const editor = document.getElementById('ratesEditorContainer');
+      editor.innerHTML = settings.rates.map((pkg, i) => `
+        <div style="background:var(--beige-warm);border:1px solid var(--border-beige);border-radius:12px;padding:12px;display:grid;gap:8px;">
+          <div class="form-2col">
+            <div class="field"><label>Package Title</label><input type="text" data-rate-idx="${i}" data-rate-field="name" value="${escapeHTML(pkg.name)}" /></div>
+            <div class="field"><label>Turnaround</label><input type="text" data-rate-idx="${i}" data-rate-field="turnaround" value="${escapeHTML(pkg.turnaround)}" /></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+            <div class="field"><label>NGN</label><input type="text" data-rate-idx="${i}" data-rate-curr="NGN" value="${escapeHTML(pkg.prices?.NGN || '')}" /></div>
+            <div class="field"><label>USD</label><input type="text" data-rate-idx="${i}" data-rate-curr="USD" value="${escapeHTML(pkg.prices?.USD || '')}" /></div>
+            <div class="field"><label>GBP</label><input type="text" data-rate-idx="${i}" data-rate-curr="GBP" value="${escapeHTML(pkg.prices?.GBP || '')}" /></div>
+          </div>
+        </div>
+      `).join('');
+
+      switchSettingsTab(initialTab);
+      settingsModal.classList.add('open');
+    }
+
+    function switchSettingsTab(tabName) {
+      document.querySelectorAll('#settingsTabs .settings-tab').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.settings-pane').forEach((p) => {
+        p.classList.toggle('active', p.dataset.pane === tabName);
+      });
+    }
+
+    document.querySelectorAll('#settingsTabs .settings-tab').forEach((b) => {
+      b.addEventListener('click', () => switchSettingsTab(b.dataset.tab));
+    });
+
+    document.getElementById('openSettingsBtn').addEventListener('click', () => openSettingsModal('profile'));
+    document.getElementById('editRatesBtn').addEventListener('click', () => openSettingsModal('rates'));
+    document.getElementById('editBioBtn').addEventListener('click', () => openSettingsModal('profile'));
+    document.getElementById('manageSocialsBtn').addEventListener('click', () => openSettingsModal('socials'));
+    document.getElementById('closeSettingsModal').addEventListener('click', () => settingsModal.classList.remove('open'));
+    settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.classList.remove('open'); });
+
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      settings.brand = document.getElementById('setBrand').value.trim() || 'D1G0V';
+      settings.founder = document.getElementById('setFounder').value.trim() || 'Morgan Samuel';
+      settings.availability = document.getElementById('setAvailability').value;
+      settings.location = document.getElementById('setLocation').value.trim() || 'Lagos, Nigeria • Global';
+      settings.heroBio = document.getElementById('setHeroBio').value.trim() || DEFAULT_SETTINGS.heroBio;
+      settings.about1 = document.getElementById('setAbout1').value.trim() || DEFAULT_SETTINGS.about1;
+      settings.about2 = document.getElementById('setAbout2').value.trim() || DEFAULT_SETTINGS.about2;
+      settings.email = document.getElementById('setEmail').value.trim() || DEFAULT_SETTINGS.email;
+      settings.whatsapp = document.getElementById('setWhatsApp').value.trim();
+      settings.instagram = document.getElementById('setInstagram').value.trim();
+      settings.behance = document.getElementById('setBehance').value.trim();
+      settings.youtube = document.getElementById('setYouTube').value.trim();
+      settings.x = document.getElementById('setX').value.trim();
+      settings.tiktok = document.getElementById('setTikTok').value.trim();
+
+      document.querySelectorAll('[data-rate-field]').forEach((el) => {
+        const i = Number(el.dataset.rateIdx);
+        if (settings.rates[i]) settings.rates[i][el.dataset.rateField] = el.value.trim();
+      });
+      document.querySelectorAll('[data-rate-curr]').forEach((el) => {
+        const i = Number(el.dataset.rateIdx);
+        if (settings.rates[i]) {
+          settings.rates[i].prices = settings.rates[i].prices || {};
+          settings.rates[i].prices[el.dataset.rateCurr] = el.value.trim();
+        }
+      });
+
+      saveSettings();
+      applySettingsUI();
+      await renderPortrait();
+      setHeroStage(currentHeroMode);
+      settingsModal.classList.remove('open');
+      showToast('Studio settings saved!');
+    });
+
+    document.getElementById('resetSettingsBtn').addEventListener('click', async () => {
+      settings = structuredClone(DEFAULT_SETTINGS);
+      saveSettings();
+      applySettingsUI();
+      await renderPortrait();
+      await refreshWorks();
+      settingsModal.classList.remove('open');
+      showToast('Settings reset to defaults');
+    });
+
+    // =========================================================
+    // 12. SEARCH, VIEW, EXPORT / IMPORT JSON, CURRENCY, PRINT
+    // =========================================================
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderGallery();
+    });
+
+    document.querySelectorAll('.view-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.view-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentView = btn.dataset.view;
+        renderGallery();
+      });
+    });
+
+    document.querySelectorAll('.jump-filter').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        renderFilterPills();
+        renderGallery();
+        document.getElementById('works').scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+
+    document.querySelectorAll('#currencySwitch .curr-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.curr === activeCurrency);
+      btn.addEventListener('click', () => {
+        activeCurrency = btn.dataset.curr;
+        localStorage.setItem(CURRENCY_KEY, activeCurrency);
+        document.querySelectorAll('#currencySwitch .curr-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        renderRates();
+        renderBudgetOptions();
+      });
+    });
+
+    document.getElementById('printRatesBtn').addEventListener('click', () => window.print());
+
+    document.getElementById('exportPortfolioBtn').addEventListener('click', async () => {
+      const custom = await getCustomWorks();
+      const payload = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        settings,
+        portraitDataUrl: currentPortraitDataUrl || null,
+        customWorks: custom
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${settings.brand}-Portfolio-Backup.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Full vault backup exported');
+    });
+
+    document.getElementById('importPortfolioBtn').addEventListener('click', () => {
+      document.getElementById('importJsonInput').click();
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        let importedCount = 0;
+
+        if (Array.isArray(data)) {
+          for (const w of data) {
+            if (w && w.isCustom) { await saveCustomWork(w); importedCount++; }
+          }
+        } else {
+          if (data.settings) {
+            settings = { ...structuredClone(DEFAULT_SETTINGS), ...data.settings };
+            saveSettings();
+          }
+          if (data.portraitDataUrl) {
+            await setMeta('portraitDataUrl', data.portraitDataUrl);
+          }
+          if (Array.isArray(data.customWorks)) {
+            for (const w of data.customWorks) {
+              if (w && w.id) { await saveCustomWork({ ...w, isCustom: true }); importedCount++; }
+            }
+          }
+        }
+        applySettingsUI();
+        await renderPortrait();
+        await refreshWorks();
+        showToast(`Imported backup (${importedCount} custom works)`);
+      } catch {
+        showToast('Could not read JSON backup file');
+      }
+      e.target.value = '';
+    });
+
+    // =========================================================
+    // 13. BRIEF BUILDER (EMAIL + WHATSAPP + COPY + LOCAL LOG)
+    // =========================================================
+    document.querySelectorAll('#serviceChips .chip-check').forEach((chip) => {
+      chip.addEventListener('click', () => chip.classList.toggle('selected'));
+    });
+
+    function buildBriefDetails() {
+      const services = [...document.querySelectorAll('#serviceChips .chip-check.selected')]
+        .map((c) => c.dataset.service).join(', ') || 'General Inquiry';
+      const name = document.getElementById('clientName').value.trim();
+      const reply = document.getElementById('clientEmail').value.trim();
+      const budget = document.getElementById('budgetSelect').value;
+      const timeline = document.getElementById('timeline').value;
+      const location = document.getElementById('projectLocation').value;
+      const notes = document.getElementById('briefNotes').value.trim();
+
+      const formatted = [
+        `Hi ${settings.founder},`,
+        '',
+        `Client / Brand: ${name || '(Not specified)'}`,
+        reply ? `Reply To: ${reply}` : null,
+        `Services: ${services}`,
+        `Estimated Budget: ${budget} (${activeCurrency})`,
+        `Timeline: ${timeline}`,
+        `Setup / Location: ${location}`,
+        '',
+        `Project Vision & Deliverables:`,
+        notes || '(Not specified)',
+        '',
+        `Sent via ${settings.brand} Portfolio`
+      ].filter((line) => line !== null).join('\n');
+
+      return { services, name, budget, timeline, location, notes, formatted };
+    }
+
+    function recordInquiry(b) {
+      if (!b.name && !b.notes) return;
+      const list = loadInquiries();
+      list.unshift({
+        name: b.name || 'Unnamed Client',
+        services: b.services,
+        budget: b.budget,
+        date: new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }),
+        formatted: b.formatted
+      });
+      saveInquiries(list);
+      renderInquiries();
+    }
+
+    document.getElementById('briefForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const b = buildBriefDetails();
+      recordInquiry(b);
+      const email = settings.email || 'Morgansamuel65@gmail.com';
+      const subject = encodeURIComponent(`[${settings.brand} Brief] ${b.services} — ${b.name}`);
+      const body = encodeURIComponent(b.formatted);
+      window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+      showToast(`Opening email to ${email}`);
+    });
+
+    document.getElementById('sendWhatsAppBtn').addEventListener('click', () => {
+      const waDigits = (settings.whatsapp || '').replace(/\D/g, '');
+      if (!waDigits) {
+        openSettingsModal('socials');
+        showToast('Add your WhatsApp number to enable 1-tap WhatsApp briefs');
+        return;
+      }
+      const b = buildBriefDetails();
+      if (!b.name || !b.notes) {
+        showToast('Enter your name and project vision first');
+        return;
+      }
+      recordInquiry(b);
+      window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(b.formatted)}`, '_blank', 'noopener,noreferrer');
+      showToast('Opening WhatsApp brief');
+    });
+
+    document.getElementById('copyBriefBtn').addEventListener('click', () => {
+      const b = buildBriefDetails();
+      navigator.clipboard?.writeText(b.formatted);
+      showToast('Formatted brief copied to clipboard');
+    });
+
+    document.getElementById('clearInquiriesBtn').addEventListener('click', () => {
+      saveInquiries([]);
+      renderInquiries();
+      showToast('Local brief history cleared');
+    });
+
+    document.getElementById('copyEmailBtn').addEventListener('click', () => {
+      const email = settings.email || 'Morgansamuel65@gmail.com';
+      navigator.clipboard?.writeText(email);
+      showToast(`Copied ${email}`);
+    });
+
+    // =========================================================
+    // 14. KEYBOARD SHORTCUTS, CURSOR, NAV, REVEAL & WAT CLOCK
+    // =========================================================
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (lightboxModal.classList.contains('open')) closeLightboxModal();
+        if (addModal.classList.contains('open')) closeAddModal();
+        if (settingsModal.classList.contains('open')) settingsModal.classList.remove('open');
+      } else if (lightboxModal.classList.contains('open') && currentFiltered.length > 1) {
+        if (e.key === 'ArrowLeft') openLightboxByIndex(activeLightboxIndex - 1);
+        if (e.key === 'ArrowRight') openLightboxByIndex(activeLightboxIndex + 1);
+      }
+    });
+
+    const cursor = document.getElementById('cursor');
+    document.addEventListener('mousemove', (e) => {
+      cursor.style.left = e.clientX + 'px';
+      cursor.style.top = e.clientY + 'px';
+      cursor.classList.add('active');
+      const labeled = e.target.closest('[data-cursor]');
+      if (labeled) {
+        cursor.classList.add('cursor-label');
+        cursor.textContent = labeled.dataset.cursor;
+      } else {
+        cursor.classList.remove('cursor-label');
+        cursor.textContent = '';
+      }
+    });
+
+    document.getElementById('menuToggle').addEventListener('click', () => {
+      document.getElementById('mainNav').classList.toggle('open');
+    });
+    document.querySelectorAll('#mainNav a').forEach((a) => {
+      a.addEventListener('click', () => document.getElementById('mainNav').classList.remove('open'));
+    });
+
+    // Active section nav & scroll reveal
+    if ('IntersectionObserver' in window) {
+      const revealIO = new IntersectionObserver((entries) => {
+        entries.forEach((ent) => {
+          if (ent.isIntersecting) {
+            ent.target.classList.add('is-visible');
+            revealIO.unobserve(ent.target);
+          }
+        });
+      }, { threshold: 0.08 });
+      document.querySelectorAll('.reveal').forEach((el) => revealIO.observe(el));
+
+      const sections = document.querySelectorAll('section[id]');
+      const navLinks = document.querySelectorAll('#mainNav a');
+      const spyIO = new IntersectionObserver((entries) => {
+        entries.forEach((ent) => {
+          if (ent.isIntersecting) {
+            const id = ent.target.id;
+            navLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === `#${id}`));
+          }
+        });
+      }, { rootMargin: '-40% 0px -55% 0px' });
+      sections.forEach((s) => spyIO.observe(s));
+    } else {
+      document.querySelectorAll('.reveal').forEach((el) => el.classList.add('is-visible'));
+    }
+
+    // Live WAT (Africa/Lagos) Clock
+    function updateClock() {
+      const now = new Date();
+      try {
+        document.getElementById('liveClock').textContent =
+          now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' }) + ' WAT';
+      } catch {
+        document.getElementById('liveClock').textContent =
+          now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' WAT';
+      }
+    }
+    updateClock();
+    setInterval(updateClock, 15000);
+    document.getElementById('yearNow').textContent = new Date().getFullYear();
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2700);
+    }
+
+    // Boot
+    applySettingsUI();
+    renderPortrait();
+    refreshWorks();
+  </script>
+</body>
+</html>
