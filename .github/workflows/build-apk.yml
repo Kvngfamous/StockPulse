@@ -104,6 +104,33 @@ jobs:
             echo "- **SHA-256:** \`${SHA256:-unknown}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Restore google-services.json (if provided via Secret)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            mkdir -p app
+            case "$(printf '%s' "$GOOGLE_SERVICES_JSON" | sed 's/^[[:space:]]*//' | head -c 1)" in
+              "{")
+                printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+                ;;
+              *)
+                printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | base64 --decode > app/google-services.json
+                ;;
+            esac
+            echo "Restored app/google-services.json from GitHub Secret."
+          fi
+          if [ -f app/google-services.json ]; then
+            echo "app/google-services.json is present — Firebase & Google Sign-In enabled."
+          else
+            echo "::warning::app/google-services.json is missing. Add it to GitHub Secret GOOGLE_SERVICES_JSON (or upload to app/google-services.json in your private repo) to enable Firebase & Google Sign-In."
+            {
+              echo "### Warning: Missing \`app/google-services.json\`"
+              echo "The APK can compile without it, but **Firebase Firestore & Google Sign-In require \`app/google-services.json\`**."
+              echo "Add the contents of \`app/google-services.json\` as a GitHub Repository Secret named \`GOOGLE_SERVICES_JSON\` (or upload it directly to your private repo under \`app/google-services.json\`), then re-run."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 

@@ -74,12 +74,23 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
+private fun resolveWebClientId(context: Context): String? {
+    val resId = context.resources.getIdentifier(
+        "default_web_client_id",
+        "string",
+        context.packageName,
+    )
+    return if (resId != 0) context.getString(resId).takeIf { it.isNotBlank() } else null
+}
+
 suspend fun attemptAutoSignIn(context: Context): Result<Unit> {
     val activity = context.findActivity() ?: return Result.failure(IllegalStateException("No Activity"))
+    val webClientId = resolveWebClientId(activity)
+        ?: return Result.failure(IllegalStateException("Missing default_web_client_id"))
     val credentialManager = CredentialManager.create(activity)
     return try {
         val option = GetGoogleIdOption.Builder()
-            .setServerClientId(activity.getString(R.string.default_web_client_id))
+            .setServerClientId(webClientId)
             .setFilterByAuthorizedAccounts(true)
             .setAutoSelectEnabled(true)
             .build()
@@ -128,14 +139,17 @@ fun AuthScreen(
             errorMsg = "Unable to open Google Sign-In right now."
             return
         }
+        val webClientId = resolveWebClientId(activity)
+        if (webClientId == null) {
+            errorMsg = "Google Sign-In is not configured in this build (missing google-services.json)."
+            return
+        }
         isLoading = true
         errorMsg = null
         scope.launch {
             try {
                 val credentialManager = CredentialManager.create(activity)
-                val option = GetSignInWithGoogleOption.Builder(
-                    activity.getString(R.string.default_web_client_id)
-                ).build()
+                val option = GetSignInWithGoogleOption.Builder(webClientId).build()
                 val request = GetCredentialRequest.Builder()
                     .addCredentialOption(option)
                     .build()
