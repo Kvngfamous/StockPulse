@@ -8,12 +8,16 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // =========================================================
     // Core helper primitives
+    // =========================================================
     function incoming() { return request.resource.data; }
     function existing() { return resource.data; }
     function isSignedIn() { return request.auth != null; }
     function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
-    function isValidId(id) { return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
     function isValidTimestamp(ts) { return ts is timestamp && ts <= request.time; }
     function isOptString(data, key, maxLen) {
       return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
@@ -24,8 +28,60 @@ service cloud.firestore {
     function isOptInt(data, key, minVal) {
       return !(key in data) || (data[key] is int && data[key] >= minVal);
     }
+    function isBoundedUidList(arr) {
+      return arr is list && arr.size() >= 1 && arr.size() <= 50 && (arr[0] is string && arr[0].size() <= 128);
+    }
+    function isBoundedBranchList(arr) {
+      return arr is list && arr.size() <= 50 && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 128));
+    }
 
-    // Entity validation helpers
+    // =========================================================
+    // Multi-tenant RBAC helpers (single-document ops only; NEVER use inside `allow list`)
+    // =========================================================
+    function bizMemberPath(businessId, uid) {
+      return /databases/$(database)/documents/businesses/$(businessId)/members/$(uid);
+    }
+    function bizDocPath(businessId) {
+      return /databases/$(database)/documents/businesses/$(businessId);
+    }
+    function bizInvitePath(inviteCode) {
+      return /databases/$(database)/documents/businessInvites/$(inviteCode);
+    }
+    function hasActiveMember(businessId) {
+      return isSignedIn() &&
+        exists(bizMemberPath(businessId, request.auth.uid)) &&
+        get(bizMemberPath(businessId, request.auth.uid)).data.active == true;
+    }
+    function memberData(businessId) {
+      return get(bizMemberPath(businessId, request.auth.uid)).data;
+    }
+    function isBizOwner(businessId) {
+      return hasActiveMember(businessId) && memberData(businessId).role == 'OWNER';
+    }
+    function isBizManagerOrOwner(businessId) {
+      return hasActiveMember(businessId) && memberData(businessId).role in ['OWNER', 'MANAGER'];
+    }
+    function canAccessBranch(businessId, branchId) {
+      return hasActiveMember(businessId) &&
+        (memberData(businessId).allBranches == true || branchId in memberData(businessId).branchIds);
+    }
+    function canWriteBranchOps(businessId, branchId) {
+      return canAccessBranch(businessId, branchId) &&
+        memberData(businessId).role in ['OWNER', 'MANAGER', 'CASHIER'];
+    }
+    function canManageBranch(businessId, branchId) {
+      return canAccessBranch(businessId, branchId) &&
+        memberData(businessId).role in ['OWNER', 'MANAGER'];
+    }
+    function isBizBootstrapOwner(businessId) {
+      return isSignedIn() &&
+        existsAfter(bizDocPath(businessId)) &&
+        getAfter(bizDocPath(businessId)).data.ownerUid == request.auth.uid;
+    }
+
+    // =========================================================
+    // Entity validation helpers (Legacy + Multi-Tenant)
+    // =========================================================
     function isValidShopProfile(data, userId) {
       return data.userId is string && data.userId == userId &&
         data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 120 &&
@@ -45,6 +101,119 @@ service cloud.firestore {
         isOptString(data, 'activeCashier', 60) &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLegacyBackup(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidId(data.targetBusinessId) &&
+        isValidId(data.targetBranchId) &&
+        data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 120 &&
+        data.totalRecords is int && data.totalRecords >= 0 &&
+        data.collectionCounts is map && data.collectionCounts.size() <= 20 &&
+        data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 10 &&
+        data.createdAtStr is string && data.createdAtStr.size() <= 40 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidBusiness(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        isBoundedUidList(data.memberUids) &&
+        data.ownerUid in data.memberUids &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        isOptString(data, 'ownerPhone', 40) &&
+        isOptString(data, 'bankInfo', 200) &&
+        isOptString(data, 'bridgeUrl', 300) &&
+        data.currency in ['₦', '$'] &&
+        data.printMode in ['BROWSER', 'RAWBT', 'BLUETOOTH'] &&
+        data.lang in ['en', 'ig', 'ha', 'yo'] &&
+        data.enableVat is bool &&
+        data.vatRate is number && data.vatRate >= 0 && data.vatRate <= 50 &&
+        data.nextId is int && data.nextId >= 1 &&
+        isValidId(data.defaultBranchId) &&
+        isOptString(data, 'sourceLegacyUserId', 128) &&
+        data.migrationStatus in ['NATIVE', 'PENDING', 'VERIFIED'] &&
+        data.active is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBusinessMember(data, businessId, memberUid) {
+      return data.uid is string && data.uid == memberUid &&
+        data.businessId is string && data.businessId == businessId &&
+        isBoundedUidList(data.memberUids) &&
+        data.role in ['OWNER', 'MANAGER', 'CASHIER', 'AUDITOR'] &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.allBranches is bool &&
+        isBoundedBranchList(data.branchIds) &&
+        data.active is bool &&
+        data.invitedBy is string && data.invitedBy.size() >= 1 && data.invitedBy.size() <= 128 &&
+        isOptString(data, 'inviteCode', 32) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBusinessInvite(data, inviteCode) {
+      return data.inviteCode is string && data.inviteCode == inviteCode &&
+        inviteCode.size() >= 8 && inviteCode.size() <= 32 &&
+        isValidId(data.businessId) &&
+        isBoundedUidList(data.memberUids) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.role in ['MANAGER', 'CASHIER', 'AUDITOR'] &&
+        data.allBranches is bool &&
+        isBoundedBranchList(data.branchIds) &&
+        data.status in ['PENDING', 'CLAIMED', 'REVOKED'] &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        isOptString(data, 'claimedBy', 128) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBranch(data, businessId) {
+      return data.businessId is string && data.businessId == businessId &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        isBoundedUidList(data.memberUids) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 24 &&
+        isOptString(data, 'address', 200) &&
+        isOptString(data, 'phone', 40) &&
+        isOptString(data, 'bankInfo', 200) &&
+        data.defaultBranch is bool &&
+        data.active is bool &&
+        (!('activeStockTakeId' in data) || data.activeStockTakeId == null || data.activeStockTakeId is int) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMigrationLog(data, businessId) {
+      return data.businessId is string && data.businessId == businessId &&
+        isValidId(data.branchId) &&
+        data.sourceLegacyUserId is string && data.sourceLegacyUserId.size() >= 1 && data.sourceLegacyUserId.size() <= 128 &&
+        isBoundedUidList(data.memberUids) &&
+        data.sourceCounts is map && data.sourceCounts.size() <= 20 &&
+        data.copiedCounts is map && data.copiedCounts.size() <= 20 &&
+        data.verified is bool &&
+        data.performedBy is string && data.performedBy == request.auth.uid &&
+        data.createdAtStr is string && data.createdAtStr.size() <= 40 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidWhatsappLink(data, businessId) {
+      return data.businessId is string && data.businessId == businessId &&
+        isValidId(data.branchId) &&
+        isBoundedUidList(data.memberUids) &&
+        data.phoneHash is string && data.phoneHash.size() >= 16 && data.phoneHash.size() <= 128 &&
+        data.displayLabel is string && data.displayLabel.size() >= 1 && data.displayLabel.size() <= 80 &&
+        data.role in ['OWNER', 'MANAGER', 'CASHIER', 'AUDITOR'] &&
+        data.pairingStatus in ['PENDING', 'ACTIVE', 'REVOKED'] &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function hasValidBranchScope(data, businessId, branchId) {
+      return data.businessId is string && data.businessId == businessId &&
+        data.branchId is string && data.branchId == branchId &&
+        isBoundedUidList(data.memberUids);
     }
 
     function isValidSku(data) {
@@ -92,6 +261,8 @@ service cloud.firestore {
         data.custName is string && data.custName.size() >= 1 && data.custName.size() <= 160 &&
         isOptString(data, 'custPhone', 40) &&
         isOptString(data, 'cashierName', 60) &&
+        (!('source' in data) || data.source in ['ANDROID', 'WEB_PWA', 'WHATSAPP', 'MIGRATION']) &&
+        isOptString(data, 'createdBy', 128) &&
         data.createdAtStr is string && data.createdAtStr.size() <= 40 &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
@@ -125,6 +296,7 @@ service cloud.firestore {
         data.desc is string && data.desc.size() >= 1 && data.desc.size() <= 240 &&
         data.amount is number && data.amount > 0 &&
         data.fromTill is bool &&
+        isOptString(data, 'createdBy', 128) &&
         data.createdAtStr is string && data.createdAtStr.size() <= 40 &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
@@ -136,6 +308,7 @@ service cloud.firestore {
         data.amount is number && data.amount >= 0 &&
         data.fee is number && data.fee >= 0 &&
         data.feeInCash is bool &&
+        isOptString(data, 'createdBy', 128) &&
         data.createdAtStr is string && data.createdAtStr.size() <= 40 &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
@@ -146,6 +319,7 @@ service cloud.firestore {
         data.expected is number &&
         data.counted is number &&
         data.diff is number &&
+        isOptString(data, 'createdBy', 128) &&
         data.createdAtStr is string && data.createdAtStr.size() <= 40 &&
         isValidTimestamp(data.createdAt) &&
         isValidTimestamp(data.updatedAt);
@@ -157,6 +331,7 @@ service cloud.firestore {
         data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
         data.scope is string && data.scope.size() >= 1 && data.scope.size() <= 80 &&
         data.status in ['DRAFT', 'COUNTED', 'RECONCILED'] &&
+        isOptString(data, 'createdBy', 128) &&
         data.createdAtStr is string && data.createdAtStr.size() <= 40 &&
         data.items is list && data.items.size() <= 500 && (data.items.size() == 0 || data.items[0] is map) &&
         isValidTimestamp(data.createdAt) &&
@@ -175,6 +350,8 @@ service cloud.firestore {
         (!('unitCost' in data) || data.unitCost == null || data.unitCost is number) &&
         (!('amount' in data) || data.amount == null || data.amount is number) &&
         (!('method' in data) || data.method == null || (data.method is string && data.method.size() <= 40)) &&
+        (!('source' in data) || data.source in ['ANDROID', 'WEB_PWA', 'WHATSAPP', 'MIGRATION']) &&
+        isOptString(data, 'createdBy', 128) &&
         data.ref is string && data.ref.size() <= 160 &&
         data.reason is string && data.reason.size() <= 300 &&
         data.createdAtStr is string && data.createdAtStr.size() <= 40 &&
@@ -182,7 +359,9 @@ service cloud.firestore {
         isValidTimestamp(data.updatedAt);
     }
 
-    // Owner shop profile document
+    // =========================================================
+    // LEGACY v1 PATHS (100% preserved for live Android & iPhone/iPad PWA)
+    // =========================================================
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
       allow list: if false;
@@ -199,6 +378,18 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly(['shopName', 'ownerPhone', 'bankInfo', 'bridgeUrl', 'currency', 'printMode', 'lang', 'enableVat', 'vatRate', 'pin', 'sellerMode', 'nextId', 'activeStockTakeId', 'staffNames', 'activeCashier', 'updatedAt']);
 
       allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Immutable pre-migration backup snapshot metadata
+      match /legacyBackups/{backupId} {
+        allow get: if isOwner(userId) && isValidId(backupId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(backupId) &&
+          incoming().keys().hasAll(['userId', 'targetBusinessId', 'targetBranchId', 'shopName', 'totalRecords', 'collectionCounts', 'schemaVersion', 'createdAtStr', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'targetBusinessId', 'targetBranchId', 'shopName', 'totalRecords', 'collectionCounts', 'schemaVersion', 'createdAtStr', 'createdAt']) &&
+          isValidLegacyBackup(incoming(), userId);
+        allow update: if false;
+        allow delete: if false;
+      }
 
       match /skus/{skuId} {
         allow get: if isOwner(userId) && isValidId(skuId);
@@ -317,6 +508,365 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isOwner(userId) && isValidId(entryId);
       }
+    }
+
+    // =========================================================
+    // PHASE 1 MULTI-TENANT BUSINESS & BRANCH HIERARCHY
+    // =========================================================
+    match /businesses/{businessId} {
+      allow get: if isSignedIn() && isValidId(businessId) && hasActiveMember(businessId);
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() && isValidId(businessId) &&
+        incoming().keys().hasAll(['ownerUid', 'memberUids', 'name', 'currency', 'printMode', 'lang', 'enableVat', 'vatRate', 'nextId', 'defaultBranchId', 'migrationStatus', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerUid', 'memberUids', 'name', 'ownerPhone', 'bankInfo', 'bridgeUrl', 'currency', 'printMode', 'lang', 'enableVat', 'vatRate', 'nextId', 'defaultBranchId', 'sourceLegacyUserId', 'migrationStatus', 'active', 'createdAt', 'updatedAt']) &&
+        isValidBusiness(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().memberUids.size() == 1 &&
+        incoming().memberUids[0] == request.auth.uid;
+
+      allow update: if isSignedIn() && isValidId(businessId) &&
+        isValidBusiness(incoming()) &&
+        isBizOwner(businessId) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        (!('sourceLegacyUserId' in existing()) || incoming().sourceLegacyUserId == existing().sourceLegacyUserId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'name', 'ownerPhone', 'bankInfo', 'bridgeUrl', 'currency', 'printMode', 'lang', 'enableVat', 'vatRate', 'nextId', 'defaultBranchId', 'migrationStatus', 'active', 'updatedAt']);
+
+      allow delete: if false;
+
+      // Authoritative RBAC membership documents
+      match /members/{memberUid} {
+        allow get: if isSignedIn() && isValidId(businessId) && isValidId(memberUid) &&
+          (request.auth.uid == memberUid || hasActiveMember(businessId));
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() && isValidId(businessId) && isValidId(memberUid) &&
+          incoming().keys().hasAll(['uid', 'businessId', 'memberUids', 'role', 'displayName', 'allBranches', 'branchIds', 'active', 'invitedBy', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['uid', 'businessId', 'memberUids', 'role', 'displayName', 'allBranches', 'branchIds', 'active', 'invitedBy', 'inviteCode', 'createdAt', 'updatedAt']) &&
+          isValidBusinessMember(incoming(), businessId, memberUid) &&
+          (
+            // Bootstrap founding OWNER atomically with business doc
+            (memberUid == request.auth.uid &&
+              incoming().role == 'OWNER' &&
+              incoming().allBranches == true &&
+              incoming().active == true &&
+              incoming().invitedBy == request.auth.uid &&
+              isBizBootstrapOwner(businessId)) ||
+            // Existing OWNER inviting non-owner roles (prevents privilege escalation)
+            (isBizOwner(businessId) &&
+              incoming().role in ['MANAGER', 'CASHIER', 'AUDITOR'] &&
+              incoming().invitedBy == request.auth.uid) ||
+            // Staff claiming a valid PENDING high-entropy invite code atomically
+            (memberUid == request.auth.uid &&
+              'inviteCode' in incoming() &&
+              isValidId(incoming().inviteCode) &&
+              exists(bizInvitePath(incoming().inviteCode)) &&
+              get(bizInvitePath(incoming().inviteCode)).data.status == 'PENDING' &&
+              get(bizInvitePath(incoming().inviteCode)).data.businessId == businessId &&
+              get(bizInvitePath(incoming().inviteCode)).data.role == incoming().role &&
+              get(bizInvitePath(incoming().inviteCode)).data.allBranches == incoming().allBranches &&
+              get(bizInvitePath(incoming().inviteCode)).data.branchIds == incoming().branchIds &&
+              get(bizInvitePath(incoming().inviteCode)).data.createdBy == incoming().invitedBy &&
+              get(bizInvitePath(incoming().inviteCode)).data.createdBy in incoming().memberUids &&
+              request.auth.uid in incoming().memberUids &&
+              incoming().role in ['MANAGER', 'CASHIER', 'AUDITOR'] &&
+              incoming().active == true &&
+              getAfter(bizInvitePath(incoming().inviteCode)).data.status == 'CLAIMED' &&
+              getAfter(bizInvitePath(incoming().inviteCode)).data.claimedBy == request.auth.uid)
+          );
+
+        allow update: if isSignedIn() && isValidId(businessId) && isValidId(memberUid) &&
+          isValidBusinessMember(incoming(), businessId, memberUid) &&
+          isBizOwner(businessId) &&
+          incoming().uid == existing().uid &&
+          incoming().businessId == existing().businessId &&
+          incoming().invitedBy == existing().invitedBy &&
+          incoming().createdAt == existing().createdAt &&
+          // Cannot demote or deactivate the founding owner
+          (memberUid != get(bizDocPath(businessId)).data.ownerUid ||
+            (incoming().role == 'OWNER' && incoming().active == true && incoming().allBranches == true)) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'role', 'displayName', 'allBranches', 'branchIds', 'active', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      // Tamper-evident migration audit logs
+      match /migrationLogs/{logId} {
+        allow get: if isSignedIn() && isValidId(businessId) && isValidId(logId) && isBizManagerOrOwner(businessId);
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+        allow create: if isSignedIn() && isValidId(businessId) && isValidId(logId) &&
+          incoming().keys().hasAll(['businessId', 'branchId', 'sourceLegacyUserId', 'memberUids', 'sourceCounts', 'copiedCounts', 'verified', 'performedBy', 'createdAtStr', 'createdAt']) &&
+          incoming().keys().hasOnly(['businessId', 'branchId', 'sourceLegacyUserId', 'memberUids', 'sourceCounts', 'copiedCounts', 'verified', 'performedBy', 'createdAtStr', 'createdAt']) &&
+          isValidMigrationLog(incoming(), businessId) &&
+          (isBizOwner(businessId) || isBizBootstrapOwner(businessId));
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Phase 4 WhatsApp Business Platform pairing records (hashed identifiers only)
+      match /whatsappLinks/{linkId} {
+        allow get: if isSignedIn() && isValidId(businessId) && isValidId(linkId) && isBizManagerOrOwner(businessId);
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+        allow create: if isSignedIn() && isValidId(businessId) && isValidId(linkId) &&
+          incoming().keys().hasAll(['businessId', 'branchId', 'memberUids', 'phoneHash', 'displayLabel', 'role', 'pairingStatus', 'createdBy', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['businessId', 'branchId', 'memberUids', 'phoneHash', 'displayLabel', 'role', 'pairingStatus', 'createdBy', 'createdAt', 'updatedAt']) &&
+          isValidWhatsappLink(incoming(), businessId) &&
+          isBizManagerOrOwner(businessId) &&
+          incoming().createdBy == request.auth.uid;
+        allow update: if isSignedIn() && isValidId(businessId) && isValidId(linkId) &&
+          isValidWhatsappLink(incoming(), businessId) &&
+          isBizManagerOrOwner(businessId) &&
+          incoming().businessId == existing().businessId &&
+          incoming().phoneHash == existing().phoneHash &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['branchId', 'memberUids', 'displayLabel', 'role', 'pairingStatus', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(businessId) && isValidId(linkId) && isBizOwner(businessId);
+      }
+
+      // Branches belonging to a business
+      match /branches/{branchId} {
+        allow get: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && canAccessBranch(businessId, branchId);
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() && isValidId(businessId) && isValidId(branchId) &&
+          incoming().keys().hasAll(['businessId', 'ownerUid', 'memberUids', 'name', 'code', 'defaultBranch', 'active', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['businessId', 'ownerUid', 'memberUids', 'name', 'code', 'address', 'phone', 'bankInfo', 'defaultBranch', 'active', 'activeStockTakeId', 'createdAt', 'updatedAt']) &&
+          isValidBranch(incoming(), businessId) &&
+          (isBizOwner(businessId) || isBizBootstrapOwner(businessId));
+
+        allow update: if isSignedIn() && isValidId(businessId) && isValidId(branchId) &&
+          isValidBranch(incoming(), businessId) &&
+          isBizManagerOrOwner(businessId) &&
+          incoming().businessId == existing().businessId &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'name', 'code', 'address', 'phone', 'bankInfo', 'defaultBranch', 'active', 'activeStockTakeId', 'updatedAt']);
+
+        allow delete: if false;
+
+        // -----------------------------------------------------
+        // Branch-scoped operational collections (all 9 types)
+        // Financial & audit records are strictly append-only (no update/delete)
+        // -----------------------------------------------------
+        match /skus/{skuId} {
+          allow get: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(skuId) && canAccessBranch(businessId, branchId);
+          allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+          allow create: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(skuId) &&
+            incoming().keys().hasAll(['businessId', 'branchId', 'memberUids', 'localId', 'skuCode', 'name', 'category', 'unit', 'packSize', 'costPrice', 'sellingPrice', 'reorderLevel', 'currentQty', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly(['businessId', 'branchId', 'memberUids', 'localId', 'skuCode', 'barcode', 'name', 'category', 'shelf', 'unit', 'bulkUnit', 'packSize', 'costPrice', 'sellingPrice', 'wholesalePrice', 'vipPrice', 'minPrice', 'bulkPrice', 'reorderLevel', 'expiryDate', 'taxable', 'hasEmpty', 'trackSerial', 'serials', 'currentQty', 'photoBase64', 'createdAt', 'updatedAt']) &&
+            hasValidBranchScope(incoming(), businessId, branchId) &&
+            isValidSku(incoming()) &&
+            (canManageBranch(businessId, branchId) || isBizBootstrapOwner(businessId));
+          allow update: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(skuId) &&
+            hasValidBranchScope(incoming(), businessId, branchId) &&
+            isValidSku(incoming()) &&
+            incoming().businessId == existing().businessId &&
+            incoming().branchId == existing().branchId &&
+            incoming().localId == existing().localId &&
+            incoming().skuCode == existing().skuCode &&
+            incoming().createdAt == existing().createdAt &&
+            (
+              // Managers/Owners can edit full SKU metadata & prices
+              (canManageBranch(businessId, branchId) &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'barcode', 'name', 'category', 'shelf', 'unit', 'bulkUnit', 'packSize', 'costPrice', 'sellingPrice', 'wholesalePrice', 'vipPrice', 'minPrice', 'bulkPrice', 'reorderLevel', 'expiryDate', 'taxable', 'hasEmpty', 'trackSerial', 'serials', 'currentQty', 'photoBase64', 'updatedAt'])) ||
+              // Cashiers can only adjust stock qty & serials during sales (cannot alter prices/cost)
+              (canWriteBranchOps(businessId, branchId) &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['currentQty', 'serials', 'updatedAt']))
+            );
+          allow delete: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(skuId) && isBizOwner(businessId);
+        }
+
+        match /sales/{saleId} {
+          allow get: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(saleId) && canAccessBranch(businessId, branchId);
+          allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+          allow create: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(saleId) &&
+            incoming().keys().hasAll(['businessId', 'branchId', 'memberUids', 'localId', 'ref', 'items', 'total', 'method', 'custName', 'createdAtStr', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly(['businessId', 'branchId', 'memberUids', 'source', 'createdBy', 'localId', 'ref', 'items', 'subtotal', 'vatTotal', 'total', 'costTotal', 'method', 'paidCash', 'paidBank', 'paidWallet', 'creditAmt', 'custId', 'custName', 'custPhone', 'cashierName', 'createdAtStr', 'createdAt', 'updatedAt']) &&
+            hasValidBranchScope(incoming(), businessId, branchId) &&
+            isValidSale(incoming()) &&
+            (canWriteBranchOps(businessId, branchId) || isBizBootstrapOwner(businessId));
+          allow update: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(saleId) &&
+            isBizOwner(businessId) &&
+            isBoundedUidList(incoming().memberUids) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids']);
+          allow delete: if false;
+        }
+
+        match /customers/{customerId} {
+          allow get: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(customerId) && canAccessBranch(businessId, branchId);
+          allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+          allow create: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(customerId) &&
+            incoming().keys().hasAll(['businessId', 'branchId', 'memberUids', 'localId', 'name', 'balance', 'wallet', 'emptiesOwed', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly(['businessId', 'branchId', 'memberUids', 'localId', 'name', 'phone', 'totalBought', 'totalPaid', 'balance', 'wallet', 'emptiesOwed', 'layawayNote', 'createdAt', 'updatedAt']) &&
+            hasValidBranchScope(incoming(), businessId, branchId) &&
+            isValidCustomer(incoming()) &&
+            (canWriteBranchOps(businessId, branchId) || isBizBootstrapOwner(businessId));
+          allow update: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(customerId) &&
+            hasValidBranchScope(incoming(), businessId, branchId) &&
+            isValidCustomer(incoming()) &&
+            canWriteBranchOps(businessId, branchId) &&
+            incoming().businessId == existing().businessId &&
+            incoming().branchId == existing().branchId &&
+            incoming().localId == existing().localId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'name', 'phone', 'totalBought', 'totalPaid', 'balance', 'wallet', 'emptiesOwed', 'layawayNote', 'updatedAt']);
+          allow delete: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(customerId) && isBizOwner(businessId);
+        }
+
+        match /suppliers/{supplierId} {
+          allow get: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(supplierId) && canAccessBranch(businessId, branchId);
+          allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+          allow create: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(supplierId) &&
+            incoming().keys().hasAll(['businessId', 'branchId', 'memberUids', 'localId', 'name', 'balance', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly(['businessId', 'branchId', 'memberUids', 'localId', 'name', 'phone', 'balance', 'createdAt', 'updatedAt']) &&
+            hasValidBranchScope(incoming(), businessId, branchId) &&
+            isValidSupplier(incoming()) &&
+            (canManageBranch(businessId, branchId) || isBizBootstrapOwner(businessId));
+          allow update: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(supplierId) &&
+            hasValidBranchScope(incoming(), businessId, branchId) &&
+            isValidSupplier(incoming()) &&
+            canManageBranch(businessId, branchId) &&
+            incoming().businessId == existing().businessId &&
+            incoming().branchId == existing().branchId &&
+            incoming().localId == existing().localId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'name', 'phone', 'balance', 'updatedAt']);
+          allow delete: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(supplierId) && isBizOwner(businessId);
+        }
+
+        match /expenses/{expenseId} {
+          allow get: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(expenseId) && canAccessBranch(businessId, branchId);
+          allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+          allow create: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(expenseId) &&
+            incoming().keys().hasAll(['businessId', 'branchId', 'memberUids', 'localId', 'desc', 'amount', 'fromTill', 'createdAtStr', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly(['businessId', 'branchId', 'memberUids', 'createdBy', 'localId', 'desc', 'amount', 'fromTill', 'createdAtStr', 'createdAt', 'updatedAt']) &&
+            hasValidBranchScope(incoming(), businessId, branchId) &&
+            isValidExpense(incoming()) &&
+            (canWriteBranchOps(businessId, branchId) || isBizBootstrapOwner(businessId));
+          allow update: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(expenseId) &&
+            isBizOwner(businessId) &&
+            isBoundedUidList(incoming().memberUids) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids']);
+          allow delete: if false;
+        }
+
+        match /cashback/{txId} {
+          allow get: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(txId) && canAccessBranch(businessId, branchId);
+          allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+          allow create: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(txId) &&
+            incoming().keys().hasAll(['businessId', 'branchId', 'memberUids', 'localId', 'type', 'amount', 'fee', 'feeInCash', 'createdAtStr', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly(['businessId', 'branchId', 'memberUids', 'createdBy', 'localId', 'type', 'amount', 'fee', 'feeInCash', 'createdAtStr', 'createdAt', 'updatedAt']) &&
+            hasValidBranchScope(incoming(), businessId, branchId) &&
+            isValidCashback(incoming()) &&
+            (canWriteBranchOps(businessId, branchId) || isBizBootstrapOwner(businessId));
+          allow update: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(txId) &&
+            isBizOwner(businessId) &&
+            isBoundedUidList(incoming().memberUids) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids']);
+          allow delete: if false;
+        }
+
+        match /dayCloses/{dcId} {
+          allow get: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(dcId) && canAccessBranch(businessId, branchId);
+          allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+          allow create: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(dcId) &&
+            incoming().keys().hasAll(['businessId', 'branchId', 'memberUids', 'localId', 'expected', 'counted', 'diff', 'createdAtStr', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly(['businessId', 'branchId', 'memberUids', 'createdBy', 'localId', 'expected', 'counted', 'diff', 'createdAtStr', 'createdAt', 'updatedAt']) &&
+            hasValidBranchScope(incoming(), businessId, branchId) &&
+            isValidDayClose(incoming()) &&
+            (canManageBranch(businessId, branchId) || isBizBootstrapOwner(businessId));
+          allow update: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(dcId) &&
+            isBizOwner(businessId) &&
+            isBoundedUidList(incoming().memberUids) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids']);
+          allow delete: if false;
+        }
+
+        match /stockTakes/{stId} {
+          allow get: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(stId) && canAccessBranch(businessId, branchId);
+          allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+          allow create: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(stId) &&
+            incoming().keys().hasAll(['businessId', 'branchId', 'memberUids', 'localId', 'refCode', 'title', 'scope', 'status', 'createdAtStr', 'items', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly(['businessId', 'branchId', 'memberUids', 'createdBy', 'localId', 'refCode', 'title', 'scope', 'status', 'createdAtStr', 'items', 'createdAt', 'updatedAt']) &&
+            hasValidBranchScope(incoming(), businessId, branchId) &&
+            isValidStockTake(incoming()) &&
+            (canManageBranch(businessId, branchId) || isBizBootstrapOwner(businessId));
+          allow update: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(stId) &&
+            (
+              (isBizOwner(businessId) &&
+                isBoundedUidList(incoming().memberUids) &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['memberUids'])) ||
+              (hasValidBranchScope(incoming(), businessId, branchId) &&
+                isValidStockTake(incoming()) &&
+                canManageBranch(businessId, branchId) &&
+                incoming().businessId == existing().businessId &&
+                incoming().branchId == existing().branchId &&
+                incoming().localId == existing().localId &&
+                incoming().refCode == existing().refCode &&
+                incoming().createdAt == existing().createdAt &&
+                existing().status != 'RECONCILED' &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'status', 'items', 'updatedAt']))
+            );
+          allow delete: if false;
+        }
+
+        match /ledger/{entryId} {
+          allow get: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(entryId) && canAccessBranch(businessId, branchId);
+          allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+          allow create: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(entryId) &&
+            incoming().keys().hasAll(['businessId', 'branchId', 'memberUids', 'localId', 'movementType', 'ref', 'reason', 'createdAtStr', 'createdAt', 'updatedAt']) &&
+            incoming().keys().hasOnly(['businessId', 'branchId', 'memberUids', 'source', 'createdBy', 'localId', 'skuId', 'skuCode', 'skuName', 'movementType', 'qtyBefore', 'qtyChange', 'qtyAfter', 'unitCost', 'amount', 'method', 'ref', 'reason', 'createdAtStr', 'createdAt', 'updatedAt']) &&
+            hasValidBranchScope(incoming(), businessId, branchId) &&
+            isValidLedgerEntry(incoming()) &&
+            (canWriteBranchOps(businessId, branchId) || isBizBootstrapOwner(businessId));
+          allow update: if isSignedIn() && isValidId(businessId) && isValidId(branchId) && isValidId(entryId) &&
+            isBizOwner(businessId) &&
+            isBoundedUidList(incoming().memberUids) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids']);
+          allow delete: if false;
+        }
+      }
+    }
+
+    // =========================================================
+    // PHASE 3 STAFF INVITE CODES (high-entropy code lookup; no email/phone stored)
+    // =========================================================
+    match /businessInvites/{inviteCode} {
+      allow get: if isSignedIn() && isValidId(inviteCode);
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() && isValidId(inviteCode) &&
+        incoming().keys().hasAll(['inviteCode', 'businessId', 'memberUids', 'displayName', 'role', 'allBranches', 'branchIds', 'status', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['inviteCode', 'businessId', 'memberUids', 'displayName', 'role', 'allBranches', 'branchIds', 'status', 'createdBy', 'claimedBy', 'createdAt', 'updatedAt']) &&
+        isValidBusinessInvite(incoming(), inviteCode) &&
+        isBizOwner(incoming().businessId) &&
+        incoming().status == 'PENDING' &&
+        incoming().createdBy == request.auth.uid &&
+        request.auth.uid in incoming().memberUids &&
+        (!('claimedBy' in incoming()) || incoming().claimedBy == '');
+
+      allow update: if isSignedIn() && isValidId(inviteCode) &&
+        isValidBusinessInvite(incoming(), inviteCode) &&
+        incoming().inviteCode == existing().inviteCode &&
+        incoming().businessId == existing().businessId &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Owner revokes pending invite or refreshes memberUids
+          (isBizOwner(existing().businessId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'memberUids', 'updatedAt']) &&
+            (incoming().status == existing().status || (existing().status == 'PENDING' && incoming().status == 'REVOKED'))) ||
+          // Staff claims a PENDING invite atomically with members/{uid} creation
+          (existing().status == 'PENDING' &&
+            incoming().status == 'CLAIMED' &&
+            incoming().claimedBy == request.auth.uid &&
+            existsAfter(bizMemberPath(existing().businessId, request.auth.uid)) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'claimedBy', 'updatedAt']))
+        );
+
+      allow delete: if isSignedIn() && isValidId(inviteCode) && isBizOwner(existing().businessId);
     }
   }
 }

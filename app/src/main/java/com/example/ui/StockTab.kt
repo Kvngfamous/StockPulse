@@ -48,12 +48,21 @@ fun StockTab(
     val st = ui.appState
     val ext = StockPulseColors.extended
     val cats = listOf("" to "All Categories") + st.skus.map { it.category }.distinct().sorted().map { it to it }
-    val alerts = listOf("" to "All Stock", "LOW" to "Low Stock", "EXP" to "Expiring")
+    val alerts = listOf(
+        "" to "All Stock",
+        "LOW" to "Low Stock",
+        "SLOW" to "Not Sold (${ui.alertSettings.slowMovingDays}d+)",
+        "EXP" to "Expiring",
+    )
+    val slowIds = remember(ui.alertsSnapshot) {
+        ui.alertsSnapshot.slowMoving.map { it.sku.id }.toSet()
+    }
     val q = ui.skuSearch.trim().lowercase()
 
     val filtered = st.skus.filter { s ->
         if (ui.skuCategory.isNotEmpty() && s.category != ui.skuCategory) return@filter false
         if (ui.skuAlertFilter == "LOW" && s.currentQty > s.reorderLevel) return@filter false
+        if (ui.skuAlertFilter == "SLOW" && !slowIds.contains(s.id)) return@filter false
         if (ui.skuAlertFilter == "EXP" && FormatUtils.isExpiring(s.expiryDate) == null) return@filter false
         if (q.isNotEmpty() && !s.skuCode.lowercase().contains(q) &&
             !s.name.lowercase().contains(q) && !s.barcode.lowercase().contains(q)

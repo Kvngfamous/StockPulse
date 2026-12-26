@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">StockPulse NG</string>
+    <string name="notif_channel_inventory_name">Stock &amp; Slow-Moving Alerts</string>
+    <string name="notif_channel_inventory_desc">Notifications for items running low, out of stock, or not sold recently.</string>
 </resources>

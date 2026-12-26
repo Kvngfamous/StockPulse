@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: stockpulse-whatsapp-bridge
+    runtime: node
+    plan: free
+    rootDir: whatsapp-bridge
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: FIREBASE_PROJECT_ID
+        value: gen-lang-client-0585721664
+      - key: FIRESTORE_DATABASE_ID
+        value: ai-studio-android-stockpul-ac8ade6e-fae0-4ada-990c-ee71bd247d1e
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      - key: PHONE_HASH_PEPPER
+        generateValue: true
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false

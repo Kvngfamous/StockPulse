@@ -4,6 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>D1G0V — Morgan Samuel | Graphic Design, Photography &amp; Videography</title>
+  <meta name="description" content="D1G0V — Morgan Samuel Studio. Multidisciplinary Graphic Design, Editorial Photography &amp; Cinematography crafted in Lagos, Nigeria for global brands." />
+  <meta name="theme-color" content="#182016" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="D1G0V Studio" />
+  <meta property="og:title" content="D1G0V — Morgan Samuel | Visual Design, Photo &amp; Film" />
+  <meta property="og:description" content="Explore graphic design, editorial photography, and videography series from Morgan Samuel Studio — plus rates and booking brief builder." />
+  <meta property="og:url" content="https://kvngfamous.github.io/d1g0v-portfolio/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="D1G0V — Morgan Samuel Studio" />
+  <meta name="twitter:description" content="Graphic Design • Editorial Photography • Videography. View portfolio series, rates, and book a project." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='26' fill='%23182016'/%3E%3Crect x='8' y='8' width='104' height='104' rx='20' fill='none' stroke='%23EAE0CC' stroke-opacity='0.45' stroke-width='3'/%3E%3Ctext x='60' y='73' text-anchor='middle' fill='%23EAE0CC' font-family='Georgia, serif' font-weight='700' font-size='40'%3ED1G%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23182016'/%3E%3Ctext x='90' y='108' text-anchor='middle' fill='%23EAE0CC' font-family='Georgia, serif' font-weight='700' font-size='56'%3ED1G%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -679,6 +691,8 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+      flex: 1 1 320px;
+      justify-content: flex-end;
     }
 
     .search-input {
@@ -688,10 +702,24 @@
       padding: 8px 14px;
       border-radius: var(--radius-pill);
       font-size: 0.84rem;
-      min-width: 190px;
+      min-width: 0;
+      width: 100%;
+      max-width: 250px;
+      flex: 1 1 170px;
       outline: none;
     }
     .search-input:focus { border-color: var(--beige-gold); }
+
+    @media (max-width: 640px) {
+      .control-right {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+      }
+      .search-input {
+        flex: 1 1 100%;
+        max-width: none;
+      }
+    }
 
     .view-toggle {
       display: inline-flex;
@@ -714,6 +742,290 @@
     .view-btn.active {
       background: var(--olive-mid);
       color: var(--beige-light);
+    }
+
+    /* Folder Breadcrumb & Action Bar */
+    .folder-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+      padding: 12px 16px;
+      background: rgba(24, 32, 22, 0.55);
+      border: 1px solid var(--border-olive);
+      border-radius: var(--radius-md);
+    }
+
+    .folder-crumbs {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--beige-sand);
+      min-width: 0;
+    }
+
+    .crumb-btn {
+      background: transparent;
+      border: none;
+      color: var(--beige-gold);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .crumb-btn:hover {
+      background: rgba(234, 224, 204, 0.1);
+      color: var(--beige-light);
+    }
+    .crumb-sep {
+      opacity: 0.45;
+      user-select: none;
+    }
+    .crumb-current {
+      color: var(--beige-light);
+      font-weight: 600;
+      padding: 4px 6px;
+      word-break: break-word;
+    }
+
+    .folder-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Archive Folder Grid (Level 1 Disciplines & Level 2 Series) */
+    .folders-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 30px 24px;
+      padding-top: 10px;
+    }
+    @media (max-width: 980px) { .folders-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .folders-grid { grid-template-columns: 1fr; } }
+
+    .folder-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--olive-dark);
+      border: 1px solid var(--border-olive);
+      border-radius: 0 var(--radius-lg) var(--radius-lg) var(--radius-lg);
+      cursor: pointer;
+      transition: var(--transition);
+      margin-top: 14px;
+      text-align: left;
+    }
+
+    /* Back layered sheet simulating folder contents */
+    .folder-card::before {
+      content: '';
+      position: absolute;
+      inset: -6px 8px 6px 8px;
+      background: rgba(50, 64, 44, 0.55);
+      border: 1px solid rgba(194, 175, 136, 0.25);
+      border-radius: var(--radius-md);
+      z-index: 0;
+      transition: var(--transition);
+      pointer-events: none;
+    }
+
+    .folder-tab-lip {
+      position: absolute;
+      top: -20px;
+      left: -1px;
+      height: 20px;
+      max-width: 72%;
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--olive-dark);
+      border: 1px solid var(--border-olive);
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      font-family: var(--font-mono);
+      font-size: 0.63rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--beige-gold);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 2;
+      transition: var(--transition);
+    }
+
+    .folder-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--beige-gold);
+      box-shadow: 0 22px 44px rgba(0, 0, 0, 0.42);
+    }
+    .folder-card:hover::before {
+      transform: translateY(-3px) rotate(1.1deg);
+      border-color: rgba(234, 224, 204, 0.4);
+    }
+    .folder-card:hover .folder-tab-lip {
+      border-color: var(--beige-gold);
+      color: var(--beige-light);
+    }
+
+    .folder-inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+      border-radius: 0 var(--radius-lg) var(--radius-lg) var(--radius-lg);
+      background: var(--olive-dark);
+    }
+
+    .folder-cover {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: #131911;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border-olive);
+    }
+
+    .folder-cover > img,
+    .folder-cover > video,
+    .folder-cover > svg,
+    .folder-cover > canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .folder-card:hover .folder-cover > img,
+    .folder-card:hover .folder-cover > svg,
+    .folder-card:hover .folder-cover > canvas {
+      transform: scale(1.05);
+    }
+
+    .folder-collage {
+      display: grid;
+      width: 100%;
+      height: 100%;
+      gap: 2px;
+      background: var(--olive-deep);
+    }
+    .folder-collage.collage-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .folder-collage.collage-3 {
+      grid-template-columns: 1.35fr 1fr;
+      grid-template-rows: repeat(2, 1fr);
+    }
+    .folder-collage.collage-3 .collage-slot:first-child {
+      grid-row: 1 / 3;
+    }
+    .folder-collage.collage-4 {
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+    }
+    .collage-slot {
+      position: relative;
+      overflow: hidden;
+      background: #131911;
+    }
+    .collage-slot img,
+    .collage-slot video,
+    .collage-slot svg,
+    .collage-slot canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .folder-card:hover .collage-slot img,
+    .folder-card:hover .collage-slot svg {
+      transform: scale(1.04);
+    }
+
+    .folder-cover-badges {
+      position: absolute;
+      inset: 12px 12px auto 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .folder-empty-cover {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      color: var(--beige-sand);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      background: radial-gradient(circle at 30% 25%, rgba(92, 114, 78, 0.32), #131911 72%);
+    }
+
+    .folder-body {
+      padding: 18px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .folder-title {
+      font-family: var(--font-serif);
+      font-size: 1.55rem;
+      line-height: 1.12;
+      color: var(--beige-light);
+      margin-bottom: 5px;
+    }
+
+    .folder-subtitle {
+      font-size: 0.85rem;
+      color: var(--beige-sand);
+      opacity: 0.88;
+      line-height: 1.45;
+    }
+
+    .folder-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(194, 175, 136, 0.25);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--beige-gold);
+    }
+
+    .folder-cta {
+      color: var(--beige-light);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-link {
+      background: rgba(234, 224, 204, 0.92);
+      color: var(--olive-deep);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 4px 7px;
+      border-radius: var(--radius-pill);
     }
 
     /* Gallery Grid */
@@ -1596,9 +1908,361 @@
       }
       .rate-price, .rate-meta, .rate-list li { color: #111 !important; }
     }
+
+    /* =========================================================
+       NEW UPGRADES: BEFORE/AFTER LAB, REVIEWS, SKILLS & EDU/EXP
+    ========================================================= */
+    /* Before / After Color Grade Slider */
+    .ba-shell {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+    @media (max-width: 900px) {
+      .ba-shell { grid-template-columns: 1fr; }
+    }
+
+    .ba-stage {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border-olive);
+      background: #131911;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.38);
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    .ba-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .ba-layer img,
+    .ba-layer svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+    .ba-before-layer {
+      clip-path: inset(0 50% 0 0);
+      z-index: 2;
+    }
+
+    .ba-label {
+      position: absolute;
+      top: 14px;
+      z-index: 4;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      pointer-events: none;
+    }
+    .ba-label-left {
+      left: 14px;
+      background: rgba(24, 32, 22, 0.85);
+      color: var(--beige-sand);
+      border: 1px solid rgba(234, 224, 204, 0.25);
+    }
+    .ba-label-right {
+      right: 14px;
+      background: var(--beige-warm);
+      color: var(--olive-deep);
+    }
+
+    .ba-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      background: var(--beige-light);
+      z-index: 5;
+      pointer-events: none;
+      transform: translateX(-50%);
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.55);
+    }
+    .ba-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--beige-warm);
+      color: var(--olive-deep);
+      border: 2px solid var(--olive-deep);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .ba-range-input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: ew-resize;
+      z-index: 6;
+      margin: 0;
+    }
+
+    .ba-side-card {
+      background: var(--olive-dark);
+      border: 1px solid var(--border-olive);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .ba-side-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      line-height: 1.1;
+      color: var(--beige-light);
+    }
+    .ba-side-card p {
+      font-size: 0.9rem;
+      color: var(--beige-sand);
+      opacity: 0.9;
+    }
+    .ba-specs {
+      display: grid;
+      gap: 8px;
+      padding: 12px 0;
+      border-top: 1px dashed rgba(234, 224, 204, 0.2);
+      border-bottom: 1px dashed rgba(234, 224, 204, 0.2);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--beige-gold);
+    }
+    .ba-specs div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ba-upload-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Client Logos & Testimonials Strip */
+    .clients-marquee-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+    .client-pill {
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-beige);
+      background: rgba(25, 33, 23, 0.06);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-dark);
+    }
+
+    .testimonials-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 960px) { .testimonials-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .testimonials-grid { grid-template-columns: 1fr; } }
+
+    .quote-card {
+      background: var(--olive-deep);
+      color: var(--beige-light);
+      border: 1px solid rgba(25, 33, 23, 0.2);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      transition: var(--transition);
+    }
+    .quote-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 36px rgba(24, 32, 22, 0.24);
+    }
+    .quote-mark {
+      font-family: var(--font-display);
+      font-size: 3rem;
+      line-height: 0.6;
+      color: var(--beige-gold);
+      margin-bottom: 8px;
+    }
+    .quote-text {
+      font-size: 0.94rem;
+      line-height: 1.62;
+      color: var(--beige-warm);
+    }
+    .quote-author {
+      border-top: 1px solid rgba(234, 224, 204, 0.16);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .quote-author strong {
+      font-size: 0.9rem;
+      color: var(--beige-light);
+    }
+    .quote-author span {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--beige-gold);
+    }
+    .quote-template-tag {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--olive-bright);
+    }
+
+    /* Olive-Themed Software Skill Tiles + Experience & Education */
+    .olive-skills-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 20px 0 22px;
+    }
+    .olive-sw-tile {
+      min-width: 56px;
+      height: 54px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--olive-dark);
+      border: 1px solid rgba(234, 224, 204, 0.28);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      transition: var(--transition);
+    }
+    .olive-sw-tile:hover {
+      border-color: var(--beige-warm);
+      background: var(--olive-mid);
+      transform: translateY(-2px);
+    }
+    .olive-sw-tile strong {
+      font-family: var(--font-sans);
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--beige-light);
+      line-height: 1;
+    }
+    .olive-sw-tile span {
+      font-family: var(--font-mono);
+      font-size: 0.52rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--beige-gold);
+    }
+
+    .about-cv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px dashed rgba(234, 224, 204, 0.22);
+    }
+    @media (max-width: 600px) {
+      .about-cv-grid { grid-template-columns: 1fr; }
+    }
+    .cv-block h4 {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--beige-gold);
+      margin-bottom: 10px;
+    }
+    .cv-entry {
+      margin-bottom: 10px;
+      padding-left: 10px;
+      border-left: 2px solid var(--olive-sage);
+    }
+    .cv-entry strong {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--beige-light);
+    }
+    .cv-entry span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--beige-sand);
+      opacity: 0.88;
+    }
+    .cv-entry small {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--olive-bright);
+    }
+
+    .vault-publish-note {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--beige-gold);
+      opacity: 0.9;
+    }
+
+    /* Visitor Mode (default public view): hide every studio edit/add/upload/export control */
+    body.visitor-mode .owner-only,
+    body.visitor-mode .vault-footer-note {
+      display: none !important;
+    }
+
+    .owner-mode-toggle {
+      background: transparent;
+      border: none;
+      color: var(--beige-sand);
+      opacity: 0.45;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      padding: 4px 6px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+    .owner-mode-toggle:hover {
+      opacity: 0.95;
+      color: var(--beige-gold);
+    }
+    body:not(.visitor-mode) .owner-mode-toggle {
+      opacity: 0.95;
+      color: var(--beige-gold);
+    }
   </style>
 </head>
-<body>
+<body class="visitor-mode">
   <div class="grain-overlay"></div>
   <div class="custom-cursor" id="cursor"></div>
   <div class="toast" id="toast">Copied!</div>
@@ -1623,8 +2287,8 @@
       </nav>
 
       <div class="nav-actions">
-        <button class="btn btn-ghost-olive btn-icon" id="openSettingsBtn" title="Studio Settings (Profile, Socials &amp; Rates)" aria-label="Open Studio Settings">⚙</button>
-        <button class="btn btn-beige btn-sm" id="openAddModalBtn">+ Add Work</button>
+        <button class="btn btn-ghost-olive btn-icon owner-only" id="openSettingsBtn" title="Studio Settings (Profile, Socials &amp; Rates)" aria-label="Open Studio Settings">⚙</button>
+        <button class="btn btn-beige btn-sm owner-only" id="openAddModalBtn">+ Add Work</button>
         <button class="menu-toggle" id="menuToggle" aria-label="Toggle Menu">☰</button>
       </div>
     </div>
@@ -1722,7 +2386,7 @@
           <h2>Selected Works &amp; Studio Vault</h2>
         </div>
         <p>
-          Click any piece to inspect specs, copy extracted color palettes, flip through projects, or pin real uploads straight to the Hero Stage.
+          Start from a discipline cover, open each series folder, and tap any work to inspect specs, copy palettes, or jump to its live source.
         </p>
       </div>
 
@@ -1730,16 +2394,18 @@
         <div class="filter-pills" id="filterPills"></div>
 
         <div class="control-right">
-          <input type="search" class="search-input" id="searchInput" placeholder="Search title, client, gear..." aria-label="Search works" />
-          <div class="view-toggle">
+          <input type="search" class="search-input" id="searchInput" placeholder="Search works or series..." aria-label="Search works" />
+          <div class="view-toggle" id="viewToggle">
             <button class="view-btn active" data-view="grid">Grid</button>
             <button class="view-btn" data-view="list">Filmstrip</button>
           </div>
-          <button class="btn btn-olive btn-sm" id="importPortfolioBtn">Import JSON</button>
+          <button type="button" class="btn btn-olive btn-sm owner-only" id="importPortfolioBtn">Import JSON</button>
           <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
-          <button class="btn btn-beige btn-sm" id="exportPortfolioBtn">Export JSON</button>
+          <button type="button" class="btn btn-beige btn-sm owner-only" id="exportPortfolioBtn">Export JSON</button>
         </div>
       </div>
+
+      <div class="folder-bar" id="folderBar"></div>
 
       <div class="works-grid" id="worksGrid"></div>
 
@@ -1830,6 +2496,72 @@
     </div>
   </section>
 
+  <!-- Before / After Color Grade & Retouch Lab (Dark Olive) -->
+  <section class="section-dark" id="colorlab">
+    <div class="container">
+      <div class="section-head reveal">
+        <div>
+          <span class="tag" style="margin-bottom: 12px;">POST-PRODUCTION LAB</span>
+          <h2>Raw Frame vs.<br />D1G0V Color Grade.</h2>
+        </div>
+        <p>
+          Drag the handle to compare flat camera output against the final studio grade. Upload your own before and after shots right from your phone.
+        </p>
+      </div>
+
+      <div class="ba-shell reveal">
+        <div class="ba-stage" id="baStage">
+          <div class="ba-layer" id="baAfterLayer"></div>
+          <div class="ba-layer ba-before-layer" id="baBeforeLayer"></div>
+          <span class="ba-label ba-label-left">RAW / BEFORE</span>
+          <span class="ba-label ba-label-right">GRADED / AFTER</span>
+          <div class="ba-divider" id="baDivider">
+            <div class="ba-knob" aria-hidden="true">↔</div>
+          </div>
+          <input type="range" class="ba-range-input" id="baRange" min="2" max="98" value="50" aria-label="Compare raw before and graded after image" />
+        </div>
+
+        <aside class="ba-side-card">
+          <span class="tag" style="align-self: flex-start;">SIGNATURE LOOK</span>
+          <h3>Olive Shadow &amp; Warm Highlight Pass</h3>
+          <p>
+            Every photograph and film cut receives calibrated skin tones, film grain discipline, and rich olive-shadow contrast tailored for both print and OLED screens.
+          </p>
+          <div class="ba-specs">
+            <div><span>GRADE ENGINE</span><span>DaVinci / Lightroom</span></div>
+            <div><span>COLOR PROFILE</span><span>10-Bit Log → Rec.709</span></div>
+            <div><span>GRAIN / HALATION</span><span>Subtle 35mm Emulation</span></div>
+          </div>
+          <div class="ba-upload-row no-print owner-only">
+            <input type="file" id="baBeforeInput" accept="image/*" hidden />
+            <input type="file" id="baAfterInput" accept="image/*" hidden />
+            <button type="button" class="btn btn-ghost-olive btn-sm" id="uploadBaBeforeBtn">Upload Raw</button>
+            <button type="button" class="btn btn-beige btn-sm" id="uploadBaAfterBtn">Upload Graded</button>
+            <button type="button" class="btn btn-olive btn-sm" id="resetBaBtn" style="display: none;">Reset</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- Clients & Testimonials Strip (Warm Beige) -->
+  <section class="section-beige" id="testimonials">
+    <div class="container">
+      <div class="section-head reveal">
+        <div>
+          <span class="tag tag-beige" style="margin-bottom: 12px;">TRUST &amp; COLLABORATORS</span>
+          <h2>Selected Clients &amp;<br />Kind Words.</h2>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-outline-dark btn-sm no-print owner-only" id="editReviewsBtn">Edit Clients &amp; Quotes</button>
+        </div>
+      </div>
+
+      <div class="clients-marquee-row reveal" id="clientsPillRow"></div>
+      <div class="testimonials-grid reveal" id="testimonialsGrid"></div>
+    </div>
+  </section>
+
   <!-- Rate Card & Packages Section (Dark Olive) -->
   <section class="section-dark" id="rates">
     <div class="container">
@@ -1844,7 +2576,7 @@
             <button class="curr-btn" data-curr="USD">$ USD</button>
             <button class="curr-btn" data-curr="GBP">£ GBP</button>
           </div>
-          <button class="btn btn-ghost-olive btn-sm no-print" id="editRatesBtn">Edit Rates</button>
+          <button class="btn btn-ghost-olive btn-sm no-print owner-only" id="editRatesBtn">Edit Rates</button>
           <button class="btn btn-olive btn-sm no-print" id="printRatesBtn">Print / PDF</button>
         </div>
       </div>
@@ -1858,7 +2590,7 @@
     <div class="container about-grid reveal">
       <div class="portrait-frame">
         <div class="portrait-art" id="morganPortraitArt"></div>
-        <div class="portrait-actions no-print">
+        <div class="portrait-actions no-print owner-only">
           <input type="file" id="portraitInput" accept="image/*" hidden />
           <button class="btn btn-beige btn-sm" id="uploadPortraitBtn" style="padding: 6px 12px; font-size: 0.72rem;">Upload Photo</button>
           <button class="btn btn-olive btn-sm" id="resetPortraitBtn" style="display: none; padding: 6px 10px; font-size: 0.72rem;">Reset</button>
@@ -1881,17 +2613,42 @@
           Inspired by analog film grain, botanical olive shadows, and warm sand paper textures, every project is built to feel human, tactile, and memorable.
         </p>
 
-        <div class="toolkit-pills">
-          <span class="tag">Photoshop &amp; Illustrator</span>
-          <span class="tag">After Effects</span>
-          <span class="tag">DaVinci Resolve</span>
-          <span class="tag">Lightroom Classic</span>
-          <span class="tag">Cinema 4K / 35mm</span>
-          <span class="tag">Art Direction</span>
+        <div class="olive-skills-row" aria-label="Studio Software Skills">
+          <div class="olive-sw-tile" title="Adobe Photoshop"><strong>Ps</strong><span>Photo</span></div>
+          <div class="olive-sw-tile" title="Adobe Illustrator"><strong>Ai</strong><span>Vector</span></div>
+          <div class="olive-sw-tile" title="Adobe After Effects"><strong>Ae</strong><span>Motion</span></div>
+          <div class="olive-sw-tile" title="Adobe Premiere Pro"><strong>Pr</strong><span>Edit</span></div>
+          <div class="olive-sw-tile" title="Adobe Lightroom"><strong>Lr</strong><span>Color</span></div>
+          <div class="olive-sw-tile" title="DaVinci Resolve"><strong>Dv</strong><span>Grade</span></div>
+        </div>
+
+        <div class="about-cv-grid">
+          <div class="cv-block">
+            <h4>Experience</h4>
+            <div class="cv-entry">
+              <strong id="exp1Role">Creative Director &amp; Designer</strong>
+              <span id="exp1Org">D1G0V Studio (Freelance)</span>
+              <small id="exp1Period">2023 — Present</small>
+            </div>
+            <div class="cv-entry">
+              <strong id="exp2Role">Photographer &amp; Filmmaker</strong>
+              <span id="exp2Org">Editorial &amp; Brand Commissions</span>
+              <small id="exp2Period">2024 — 2026</small>
+            </div>
+          </div>
+
+          <div class="cv-block">
+            <h4>Education &amp; Focus</h4>
+            <div class="cv-entry">
+              <strong id="aboutEduTitle">Visual Communication &amp; Creative Direction</strong>
+              <span id="aboutEduSub">Self-Directed Studio Practice</span>
+              <small>Lagos • Global</small>
+            </div>
+          </div>
         </div>
 
         <div style="margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap;" class="no-print">
-          <button class="btn btn-beige btn-sm" id="editBioBtn">Edit Bio &amp; Profile</button>
+          <button class="btn btn-beige btn-sm owner-only" id="editBioBtn">Edit Bio &amp; Profile</button>
           <a href="#contact" class="btn btn-ghost-olive btn-sm">Work With Me →</a>
         </div>
       </div>
@@ -1935,7 +2692,7 @@
         <div style="margin-top: 20px;">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
             <span class="mono" style="font-size: 0.72rem; color: var(--olive-mid); letter-spacing: 0.08em;">SOCIAL &amp; DIRECT CHANNELS</span>
-            <button class="btn btn-outline-dark btn-sm" id="manageSocialsBtn" style="padding: 5px 10px; font-size: 0.7rem;">Edit Links</button>
+            <button class="btn btn-outline-dark btn-sm owner-only" id="manageSocialsBtn" style="padding: 5px 10px; font-size: 0.7rem;">Edit Links</button>
           </div>
           <div class="social-grid" id="contactSocialGrid"></div>
         </div>
@@ -2017,7 +2774,11 @@
     <div class="container footer-row">
       <div>© <span id="yearNow"></span> <strong id="footerBrand">D1G0V</strong> — <span id="footerOwner">Morgan Samuel</span>. All Rights Reserved.</div>
       <div>Graphic Design • Photography • Videography</div>
-      <div><a href="mailto:Morgansamuel65@gmail.com" id="footerEmailLink" style="color: var(--beige-gold); text-decoration: none;">Morgansamuel65@gmail.com</a></div>
+      <div>
+        <a href="mailto:Morgansamuel65@gmail.com" id="footerEmailLink" style="color: var(--beige-gold); text-decoration: none;">Morgansamuel65@gmail.com</a>
+        <span style="opacity: 0.3; margin: 0 8px;">•</span>
+        <button type="button" class="owner-mode-toggle" id="ownerModeToggleBtn" aria-label="Toggle Studio Mode">Studio</button>
+      </div>
     </div>
   </footer>
 
@@ -2045,8 +2806,9 @@
           </div>
 
           <div style="display: grid; gap: 8px;">
+            <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-ghost-olive btn-sm" id="lbSourceLink" style="display: none; width: 100%; border-color: var(--beige-gold); color: var(--beige-light);">Open Source ↗</a>
             <a href="#contact" class="btn btn-beige" id="lbBookSimilar" style="width: 100%;">Commission Similar →</a>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <div class="owner-only" style="display: flex; gap: 8px; flex-wrap: wrap;">
               <button class="btn btn-olive btn-sm" id="lbPinBtn" style="flex: 1;">Pin to Hero</button>
               <button class="btn btn-ghost-olive btn-sm" id="lbEditBtn" style="display: none; flex: 1;">Edit</button>
               <button class="btn btn-ghost-olive btn-sm" id="lbDeleteBtn" style="flex: 1; border-color: rgba(217,114,91,0.55); color: #f6b3a4;">Remove</button>
@@ -2097,8 +2859,9 @@
 
         <div class="form-2col">
           <div class="field">
-            <label for="workClientInput">Client / Series</label>
-            <input type="text" id="workClientInput" placeholder="e.g. D1G0V Originals" />
+            <label for="workClientInput">Series / Folder Name</label>
+            <input type="text" id="workClientInput" list="seriesListOptions" placeholder="e.g. Lagos Dusk Series" />
+            <datalist id="seriesListOptions"></datalist>
           </div>
           <div class="field">
             <label for="workSpecsInput">Camera / Software Specs</label>
@@ -2117,6 +2880,11 @@
               Pin to Hero Stage preview
             </label>
           </div>
+        </div>
+
+        <div class="field">
+          <label for="workSourceUrlInput">External Source / Live Link (optional)</label>
+          <input type="url" id="workSourceUrlInput" placeholder="https://instagram.com/... or Behance / Drive / live project URL" />
         </div>
 
         <div class="field">
@@ -2144,6 +2912,7 @@
       <div class="settings-tabs" id="settingsTabs">
         <button type="button" class="settings-tab active" data-tab="profile">Profile &amp; Bio</button>
         <button type="button" class="settings-tab" data-tab="socials">Contact &amp; Socials</button>
+        <button type="button" class="settings-tab" data-tab="reviews">Clients &amp; Quotes</button>
         <button type="button" class="settings-tab" data-tab="rates">Rate Card</button>
       </div>
 
@@ -2185,6 +2954,44 @@
             <label for="setAbout2">About Paragraph 2</label>
             <textarea id="setAbout2" rows="2"></textarea>
           </div>
+          <div class="form-2col">
+            <div class="field">
+              <label for="setEduTitle">Education / Focus Title</label>
+              <input type="text" id="setEduTitle" placeholder="e.g. Visual Communication &amp; Design" />
+            </div>
+            <div class="field">
+              <label for="setEduSub">School / Years</label>
+              <input type="text" id="setEduSub" placeholder="e.g. Institution | 2024 – 2028" />
+            </div>
+          </div>
+          <div class="form-2col">
+            <div class="field">
+              <label for="setExp1Role">Experience 1 — Role</label>
+              <input type="text" id="setExp1Role" placeholder="Creative Director &amp; Designer" />
+            </div>
+            <div class="field">
+              <label for="setExp1Period">Experience 1 — Years</label>
+              <input type="text" id="setExp1Period" placeholder="2023 — Present" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="setExp1Org">Experience 1 — Studio / Client</label>
+            <input type="text" id="setExp1Org" placeholder="D1G0V Studio (Freelance)" />
+          </div>
+          <div class="form-2col">
+            <div class="field">
+              <label for="setExp2Role">Experience 2 — Role</label>
+              <input type="text" id="setExp2Role" placeholder="Photographer &amp; Filmmaker" />
+            </div>
+            <div class="field">
+              <label for="setExp2Period">Experience 2 — Years</label>
+              <input type="text" id="setExp2Period" placeholder="2024 — 2026" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="setExp2Org">Experience 2 — Studio / Client</label>
+            <input type="text" id="setExp2Org" placeholder="Editorial &amp; Brand Commissions" />
+          </div>
         </div>
 
         <div class="settings-pane" data-pane="socials">
@@ -2224,6 +3031,17 @@
           </div>
         </div>
 
+        <div class="settings-pane" data-pane="reviews">
+          <div class="field">
+            <label for="setClientsList">Collaborators / Brand Names (comma-separated)</label>
+            <input type="text" id="setClientsList" placeholder="e.g. Studio Kora, Atelier 24, Independent Artists" />
+          </div>
+          <p style="font-size: 0.8rem; color: var(--ink-muted);">
+            Replace these template slots with real quotes from clients you’ve worked with. Leave a quote blank to hide that card.
+          </p>
+          <div id="quotesEditorContainer" style="display: grid; gap: 10px;"></div>
+        </div>
+
         <div class="settings-pane" data-pane="rates">
           <p style="font-size: 0.84rem; color: var(--ink-muted);">
             Update starting prices for each package. Values are shown dynamically based on the active currency switch (`₦` / `$` / `£`).
@@ -2236,6 +3054,27 @@
           <button type="button" class="btn btn-outline-dark" id="resetSettingsBtn">Reset Defaults</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Export / Publish Backup Modal (Mobile-Safe Download & Share) -->
+  <div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportHeading">
+    <div class="modal-panel beige-panel" style="max-width: 520px;">
+      <button type="button" class="modal-close" id="closeExportModal" style="background: var(--olive-deep); color: var(--beige-light);" aria-label="Close">✕</button>
+      <span class="tag tag-beige" style="margin-bottom: 10px;">PUBLISH BACKUP</span>
+      <h2 class="serif" id="exportHeading" style="font-size: 1.9rem; line-height: 1.1; margin-bottom: 8px;">portfolio-data.json</h2>
+      <p id="exportSummaryText" style="font-size: 0.92rem; color: var(--ink-muted); margin-bottom: 12px;">Preparing your studio export…</p>
+      <div id="exportWarningBox" style="display: none; background: rgba(154, 118, 52, 0.14); border: 1px solid rgba(154, 118, 52, 0.45); color: #5c4314; border-radius: 12px; padding: 12px; font-size: 0.84rem; line-height: 1.45; margin-bottom: 12px;"></div>
+      <div id="exportBreakdownBox" style="display: none; background: var(--beige-warm); border: 1px solid var(--border-beige); border-radius: 12px; padding: 10px 12px; font-size: 0.8rem; color: var(--ink-dark); line-height: 1.45; margin-bottom: 14px;"></div>
+      <div style="display: grid; gap: 10px;">
+        <button type="button" class="btn btn-olive" id="exportOptimizeBtn" style="display: none; justify-content: center;">Optimize All Works for GitHub (&lt; 25 MB)</button>
+        <a id="exportDirectLink" class="btn btn-olive" href="#" download="portfolio-data.json" style="justify-content: center; text-decoration: none;">Download portfolio-data.json</a>
+        <button type="button" class="btn btn-outline-dark" id="exportShareBtn" style="display: none; justify-content: center;">Share / Save File…</button>
+        <button type="button" class="btn btn-ghost-olive" id="exportSettingsOnlyBtn" style="display: none; justify-content: center; border-color: var(--border-beige); color: var(--olive-deep);">Settings &amp; Quotes Only (No Works)</button>
+      </div>
+      <p style="font-size: 0.78rem; color: var(--ink-muted); margin-top: 14px; line-height: 1.45;">
+        Tip: <strong>Optimize</strong> shrinks large photos &amp; saves video cover thumbnails <em>only inside the exported file</em> — your originals on this phone stay untouched.
+      </p>
     </div>
   </div>
 
@@ -2369,6 +3208,35 @@
       heroBio: "I'm Morgan Samuel—founder of D1G0V. I build tactile graphic systems, editorial photography, and atmospheric cinematography tuned in deep olive tones, warm light, and bold storytelling.",
       about1: "D1G0V is my creative playground and multidisciplinary studio. Instead of separating graphic design, photography, and videography into different silos, I direct all three together—so a shoot's lighting naturally complements the typography and the motion edit.",
       about2: 'Inspired by analog film grain, botanical olive shadows, and warm sand paper textures, every project is built to feel human, tactile, and memorable.',
+      eduTitle: 'Visual Communication & Creative Direction',
+      eduSub: 'Self-Directed Studio Practice',
+      exp1Period: '2023 — Present',
+      exp1Role: 'Creative Director & Designer',
+      exp1Org: 'D1G0V Studio (Freelance)',
+      exp2Period: '2024 — 2026',
+      exp2Role: 'Photographer & Filmmaker',
+      exp2Org: 'Editorial & Brand Commissions',
+      clientsList: 'Independent Artists, Editorial Brands, Creative Agencies, Music Releases',
+      testimonials: [
+        {
+          quote: 'Add a short quote from a graphic design or branding client here — replace this placeholder in Studio Settings.',
+          author: 'Client Name 01',
+          role: 'Brand Identity Project',
+          isTemplate: true
+        },
+        {
+          quote: 'Add feedback from an editorial photography session or lookbook shoot here — edit anytime in Settings → Clients & Quotes.',
+          author: 'Client Name 02',
+          role: 'Editorial Photography',
+          isTemplate: true
+        },
+        {
+          quote: 'Add a review from a brand film, reel, or music visual client here — leave blank to hide this card.',
+          author: 'Client Name 03',
+          role: 'Videography & Color Grade',
+          isTemplate: true
+        }
+      ],
       hiddenBuiltinIds: [],
       pinnedHero: { graphic: 'w1', photo: 'w2', video: 'w3' },
       rates: [
@@ -2438,6 +3306,7 @@
           ...parsed,
           pinnedHero: { ...DEFAULT_SETTINGS.pinnedHero, ...(parsed.pinnedHero || {}) },
           rates: Array.isArray(parsed.rates) && parsed.rates.length ? parsed.rates : structuredClone(DEFAULT_SETTINGS.rates),
+          testimonials: Array.isArray(parsed.testimonials) ? parsed.testimonials : structuredClone(DEFAULT_SETTINGS.testimonials),
           hiddenBuiltinIds: Array.isArray(parsed.hiddenBuiltinIds) ? parsed.hiddenBuiltinIds : []
         };
       } catch {
@@ -2757,6 +3626,7 @@
     let allWorks = [];
     let currentFiltered = [];
     let currentFilter = 'all';
+    let currentSeries = null;
     let currentView = 'grid';
     let searchQuery = '';
     let currentHeroMode = 'graphic';
@@ -2767,9 +3637,20 @@
     let editingWorkId = null;
     let pendingFiles = []; // { name, dataUrl, mediaType, palette }
     let currentPortraitDataUrl = null;
+    let currentBaBeforeDataUrl = null;
+    let currentBaAfterDataUrl = null;
+    let publishedData = null;
 
     const worksGrid = document.getElementById('worksGrid');
+    const folderBar = document.getElementById('folderBar');
+    const viewToggle = document.getElementById('viewToggle');
     const workCountStat = document.getElementById('workCountStat');
+
+    const DISCIPLINES = [
+      { key: 'Graphic Design', label: 'Graphic Design', tagline: 'Identities, posters, sleeves & print systems' },
+      { key: 'Photography', label: 'Photography', tagline: 'Editorial portraits, street frames & studio lookbooks' },
+      { key: 'Videography', label: 'Videography', tagline: 'Commercial reels, music visuals & motion cuts' }
+    ];
 
     // =========================================================
     // 5. APPLY SETTINGS TO UI (PROFILE, RATES, SOCIALS, BUDGET)
@@ -2793,6 +3674,23 @@
       document.getElementById('aboutParagraph1').textContent = settings.about1;
       document.getElementById('aboutParagraph2').textContent = settings.about2;
 
+      const eduTitleEl = document.getElementById('aboutEduTitle');
+      if (eduTitleEl) eduTitleEl.textContent = settings.eduTitle || DEFAULT_SETTINGS.eduTitle;
+      const eduSubEl = document.getElementById('aboutEduSub');
+      if (eduSubEl) eduSubEl.textContent = settings.eduSub || DEFAULT_SETTINGS.eduSub;
+      const e1p = document.getElementById('exp1Period');
+      if (e1p) e1p.textContent = settings.exp1Period || DEFAULT_SETTINGS.exp1Period;
+      const e1r = document.getElementById('exp1Role');
+      if (e1r) e1r.textContent = settings.exp1Role || DEFAULT_SETTINGS.exp1Role;
+      const e1o = document.getElementById('exp1Org');
+      if (e1o) e1o.textContent = settings.exp1Org || DEFAULT_SETTINGS.exp1Org;
+      const e2p = document.getElementById('exp2Period');
+      if (e2p) e2p.textContent = settings.exp2Period || DEFAULT_SETTINGS.exp2Period;
+      const e2r = document.getElementById('exp2Role');
+      if (e2r) e2r.textContent = settings.exp2Role || DEFAULT_SETTINGS.exp2Role;
+      const e2o = document.getElementById('exp2Org');
+      if (e2o) e2o.textContent = settings.exp2Org || DEFAULT_SETTINGS.exp2Org;
+
       const email = settings.email || 'Morgansamuel65@gmail.com';
       document.getElementById('contactEmailDisplay').textContent = email;
       document.getElementById('directMailLink').href = `mailto:${encodeURIComponent(email)}`;
@@ -2801,9 +3699,58 @@
       document.getElementById('contactLocationDisplay').textContent = settings.location || 'Lagos, Nigeria • Global';
 
       renderSocialLinks();
+      renderClientsAndQuotes();
       renderRates();
       renderBudgetOptions();
       renderInquiries();
+    }
+
+    function renderClientsAndQuotes() {
+      const pillRow = document.getElementById('clientsPillRow');
+      const grid = document.getElementById('testimonialsGrid');
+      if (!pillRow || !grid) return;
+
+      const rawClients = (settings.clientsList ?? DEFAULT_SETTINGS.clientsList)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      pillRow.innerHTML = rawClients.map((c) => `<span class="client-pill">${escapeHTML(c)}</span>`).join('');
+
+      const rawQuotes = (Array.isArray(settings.testimonials) && settings.testimonials.length
+        ? settings.testimonials
+        : DEFAULT_SETTINGS.testimonials
+      ).filter((t) => t && (t.quote || '').trim());
+      const isVisitor = document.body.classList.contains('visitor-mode');
+      const quotes = isVisitor ? rawQuotes.filter((t) => !t.isTemplate) : rawQuotes;
+
+      if (!quotes.length) {
+        if (isVisitor) {
+          grid.innerHTML = '';
+          grid.style.display = 'none';
+        } else {
+          grid.style.display = '';
+          grid.innerHTML = `
+            <div style="grid-column: 1 / -1; text-align: center; padding: 36px 20px; border: 1px dashed var(--border-beige); border-radius: var(--radius-lg); color: var(--ink-muted);">
+              No client quotes added yet — tap <strong>Edit Clients &amp; Quotes</strong> to add real feedback.
+            </div>`;
+        }
+        return;
+      }
+
+      grid.style.display = '';
+      grid.innerHTML = quotes.map((t) => `
+        <article class="quote-card">
+          <div>
+            <div class="quote-mark">“</div>
+            <p class="quote-text">${escapeHTML(t.quote)}</p>
+          </div>
+          <div class="quote-author">
+            ${t.isTemplate ? '<span class="quote-template-tag owner-only">Template Slot — Edit in Settings</span>' : ''}
+            <strong>${escapeHTML(t.author || 'Client')}</strong>
+            <span>${escapeHTML(t.role || 'Commission')}</span>
+          </div>
+        </article>
+      `).join('');
     }
 
     function renderSocialLinks() {
@@ -2935,18 +3882,140 @@
       galleryCanvasCtrls = [];
     }
 
+    function getSeriesName(work) {
+      return ((work && work.client) || '').trim() || 'Unsorted Series';
+    }
+
+    function getYearRange(items) {
+      const years = [...new Set(items.map((w) => String(w.year || '').trim()).filter(Boolean))].sort();
+      if (!years.length) return '';
+      if (years.length === 1) return years[0];
+      return `${years[0]} — ${years[years.length - 1]}`;
+    }
+
+    function populateSeriesDatalist() {
+      const dl = document.getElementById('seriesListOptions');
+      if (!dl) return;
+      const names = [...new Set(allWorks.map(getSeriesName))].sort((a, b) => a.localeCompare(b));
+      dl.innerHTML = names.map((n) => `<option value="${escapeHTML(n)}"></option>`).join('');
+    }
+
+    function scrollWorksTopIfNeeded() {
+      const sec = document.getElementById('works');
+      if (!sec) return;
+      const rect = sec.getBoundingClientRect();
+      if (rect.top < -40) sec.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function createMediaNode(work, allowVideoHover, hoverHostEl) {
+      const src = safeUrl(work.mediaDataUrl, true) || safeUrl(work.mediaUrl, false);
+      if (src) {
+        const ytId = parseYouTubeId(src);
+        if (ytId) {
+          const img = document.createElement('img');
+          img.src = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+          img.alt = work.title || 'Project thumbnail';
+          img.onerror = () => {
+            const parent = img.parentElement;
+            if (parent) {
+              img.remove();
+              parent.insertAdjacentHTML('afterbegin', buildArtworkSVG('vinyl'));
+            }
+          };
+          return img;
+        }
+        if (work.mediaType === 'video' || /\.(mp4|webm|mov)(\?.*)?$/i.test(src)) {
+          const vid = document.createElement('video');
+          vid.src = src;
+          vid.muted = true;
+          vid.loop = true;
+          vid.playsInline = true;
+          vid.preload = 'metadata';
+          if (allowVideoHover && hoverHostEl) {
+            hoverHostEl.addEventListener('mouseenter', () => vid.play().catch(() => {}));
+            hoverHostEl.addEventListener('mouseleave', () => vid.pause());
+          }
+          return vid;
+        }
+        if (parseVimeoId(src)) {
+          const holder = document.createElement('div');
+          holder.style.width = '100%';
+          holder.style.height = '100%';
+          holder.innerHTML = buildArtworkSVG('vinyl');
+          return holder.firstElementChild || holder;
+        }
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = work.title || 'Project thumbnail';
+        return img;
+      }
+      if (work.artType && work.artType.startsWith('video')) {
+        const canvas = document.createElement('canvas');
+        // Note: attachAnimatedCanvas is invoked after canvas is appended or directly (handles sizing via Resize/fallback)
+        return { isCanvas: true, el: canvas, artType: work.artType };
+      }
+      const holder = document.createElement('div');
+      holder.style.width = '100%';
+      holder.style.height = '100%';
+      holder.innerHTML = buildArtworkSVG(work.artType);
+      return holder.firstElementChild || holder;
+    }
+
+    function appendMediaTo(container, work, allowVideoHover, hoverHostEl) {
+      const node = createMediaNode(work, allowVideoHover, hoverHostEl);
+      if (node && node.isCanvas) {
+        container.appendChild(node.el);
+        galleryCanvasCtrls.push(attachAnimatedCanvas(node.el, node.artType));
+      } else if (node) {
+        container.appendChild(node);
+      }
+    }
+
+    async function loadPublishedBundle() {
+      if (!/^https?:$/i.test(window.location.protocol)) return;
+      try {
+        const res = await fetch('./portfolio-data.json', { cache: 'no-cache' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || typeof data !== 'object') return;
+        publishedData = data;
+
+        // If visitor has no local settings yet, apply published studio settings automatically
+        if (!localStorage.getItem(SETTINGS_KEY) && data.settings && typeof data.settings === 'object') {
+          settings = {
+            ...structuredClone(DEFAULT_SETTINGS),
+            ...data.settings,
+            pinnedHero: { ...DEFAULT_SETTINGS.pinnedHero, ...(data.settings.pinnedHero || {}) },
+            rates: Array.isArray(data.settings.rates) && data.settings.rates.length ? data.settings.rates : structuredClone(DEFAULT_SETTINGS.rates),
+            testimonials: Array.isArray(data.settings.testimonials) ? data.settings.testimonials : structuredClone(DEFAULT_SETTINGS.testimonials),
+            hiddenBuiltinIds: Array.isArray(data.settings.hiddenBuiltinIds) ? data.settings.hiddenBuiltinIds : []
+          };
+        }
+      } catch {
+        // Silently ignore if portfolio-data.json is not hosted yet
+      }
+    }
+
     async function refreshWorks() {
-      const custom = await getCustomWorks();
+      const localCustom = await getCustomWorks();
+      const localIds = new Set(localCustom.map((w) => w.id));
+      const publishedWorks = (publishedData && Array.isArray(publishedData.customWorks))
+        ? publishedData.customWorks.filter((w) => w && w.id && !localIds.has(w.id)).map((w) => ({ ...w, isCustom: true, isPublished: true }))
+        : [];
+      const mergedCustom = [...localCustom, ...publishedWorks];
+
       const hidden = new Set(settings.hiddenBuiltinIds || []);
       const visibleBuiltin = BUILTIN_WORKS.filter((w) => !hidden.has(w.id));
-      allWorks = [...custom.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), ...visibleBuiltin];
+      allWorks = [...mergedCustom.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)), ...visibleBuiltin];
 
       workCountStat.textContent = String(allWorks.length).padStart(2, '0');
       const restoreBtn = document.getElementById('restoreHiddenBtn');
       restoreBtn.style.display = hidden.size > 0 ? 'inline-flex' : 'none';
+      const pubNote = publishedWorks.length ? ` • ${publishedWorks.length} synced from portfolio-data.json` : '';
       document.getElementById('vaultSummary').textContent =
-        `${custom.length} custom upload${custom.length === 1 ? '' : 's'} + ${visibleBuiltin.length} archive piece${visibleBuiltin.length === 1 ? '' : 's'}${hidden.size ? ` (${hidden.size} hidden)` : ''}.`;
+        `${localCustom.length} local upload${localCustom.length === 1 ? '' : 's'}${pubNote} + ${visibleBuiltin.length} archive piece${visibleBuiltin.length === 1 ? '' : 's'}${hidden.size ? ` (${hidden.size} hidden)` : ''}.`;
 
+      populateSeriesDatalist();
       renderFilterPills();
       renderGallery();
       setHeroStage(currentHeroMode);
@@ -2968,6 +4037,7 @@
         btn.textContent = `${c.label} (${count})`;
         btn.addEventListener('click', () => {
           currentFilter = c.key;
+          currentSeries = null;
           renderFilterPills();
           renderGallery();
         });
@@ -2979,79 +4049,216 @@
       return Object.values(settings.pinnedHero || {}).includes(workId);
     }
 
-    function renderGallery() {
-      destroyGalleryCanvases();
-      worksGrid.className = currentView === 'list' ? 'works-grid list-view' : 'works-grid';
+    function buildFolderCard({ tabLabel, title, subtitle, footerLeft, footerRight, items, badgeLeft, badgeRight, onClick }) {
+      const card = document.createElement('article');
+      card.className = 'folder-card';
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('data-cursor', 'OPEN');
 
-      const q = searchQuery.trim().toLowerCase();
-      currentFiltered = allWorks.filter((item) => {
-        const matchesCat = currentFilter === 'all' || item.category === currentFilter;
-        const matchesQuery = !q ||
-          (item.title || '').toLowerCase().includes(q) ||
-          (item.client || '').toLowerCase().includes(q) ||
-          (item.specs || '').toLowerCase().includes(q) ||
-          (item.category || '').toLowerCase().includes(q);
-        return matchesCat && matchesQuery;
+      const tab = document.createElement('div');
+      tab.className = 'folder-tab-lip';
+      tab.textContent = tabLabel;
+      card.appendChild(tab);
+
+      const inner = document.createElement('div');
+      inner.className = 'folder-inner';
+
+      const cover = document.createElement('div');
+      cover.className = 'folder-cover';
+
+      if (!items.length) {
+        const empty = document.createElement('div');
+        empty.className = 'folder-empty-cover';
+        empty.textContent = 'EMPTY FOLDER';
+        cover.appendChild(empty);
+      } else if (items.length === 1) {
+        appendMediaTo(cover, items[0], false, card);
+      } else {
+        const shown = items.slice(0, Math.min(4, items.length));
+        const collage = document.createElement('div');
+        collage.className = `folder-collage collage-${shown.length}`;
+        shown.forEach((it) => {
+          const slot = document.createElement('div');
+          slot.className = 'collage-slot';
+          appendMediaTo(slot, it, false, null);
+          collage.appendChild(slot);
+        });
+        cover.appendChild(collage);
+      }
+
+      const badges = document.createElement('div');
+      badges.className = 'folder-cover-badges';
+      badges.innerHTML = `
+        <span class="badge-cat">${escapeHTML(badgeLeft)}</span>
+        ${badgeRight ? `<span class="badge-year">${escapeHTML(badgeRight)}</span>` : ''}
+      `;
+      cover.appendChild(badges);
+
+      const body = document.createElement('div');
+      body.className = 'folder-body';
+      body.innerHTML = `
+        <div>
+          <h3 class="folder-title">${escapeHTML(title)}</h3>
+          <p class="folder-subtitle">${escapeHTML(subtitle)}</p>
+        </div>
+        <div class="folder-footer">
+          <span>${escapeHTML(footerLeft)}</span>
+          <span class="folder-cta">${escapeHTML(footerRight)}</span>
+        </div>
+      `;
+
+      inner.appendChild(cover);
+      inner.appendChild(body);
+      card.appendChild(inner);
+
+      card.addEventListener('click', onClick);
+      card.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          onClick();
+        }
       });
+      return card;
+    }
 
-      if (!currentFiltered.length) {
+    function renderFolderBar({ mode, q, resultCount, seriesCount }) {
+      folderBar.innerHTML = '';
+      const crumbs = document.createElement('div');
+      crumbs.className = 'folder-crumbs';
+      const actions = document.createElement('div');
+      actions.className = 'folder-bar-actions';
+
+      if (mode === 'search') {
+        crumbs.innerHTML = `
+          <span class="crumb-current">Search: "${escapeHTML(q)}" (${resultCount})</span>
+        `;
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'btn btn-ghost-olive btn-sm';
+        clearBtn.textContent = 'Clear Search';
+        clearBtn.onclick = () => {
+          searchQuery = '';
+          document.getElementById('searchInput').value = '';
+          renderGallery();
+        };
+        actions.appendChild(clearBtn);
+      } else if (mode === 'disciplines') {
+        crumbs.innerHTML = `
+          <span class="crumb-current">All Works</span>
+          <span class="crumb-sep">•</span>
+          <span>Tap a discipline thumbnail to browse series folders</span>
+        `;
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'btn btn-olive btn-sm owner-only';
+        addBtn.textContent = '+ Add Work';
+        addBtn.onclick = () => openAddModal();
+        actions.appendChild(addBtn);
+      } else if (mode === 'series') {
+        const homeBtn = document.createElement('button');
+        homeBtn.type = 'button';
+        homeBtn.className = 'crumb-btn';
+        homeBtn.textContent = 'All Works';
+        homeBtn.onclick = () => {
+          currentFilter = 'all';
+          currentSeries = null;
+          renderFilterPills();
+          renderGallery();
+        };
+        crumbs.appendChild(homeBtn);
+        crumbs.insertAdjacentHTML('beforeend', `<span class="crumb-sep">/</span><span class="crumb-current">${escapeHTML(currentFilter)} (${seriesCount} folder${seriesCount === 1 ? '' : 's'})</span>`);
+
+        const backBtn = document.createElement('button');
+        backBtn.type = 'button';
+        backBtn.className = 'btn btn-ghost-olive btn-sm';
+        backBtn.textContent = '← All Works';
+        backBtn.onclick = () => {
+          currentFilter = 'all';
+          currentSeries = null;
+          renderFilterPills();
+          renderGallery();
+        };
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'btn btn-olive btn-sm owner-only';
+        addBtn.textContent = `+ Add to ${currentFilter}`;
+        addBtn.onclick = () => openAddModal(currentFilter, '');
+        actions.appendChild(backBtn);
+        actions.appendChild(addBtn);
+      } else if (mode === 'items') {
+        const homeBtn = document.createElement('button');
+        homeBtn.type = 'button';
+        homeBtn.className = 'crumb-btn';
+        homeBtn.textContent = 'All Works';
+        homeBtn.onclick = () => {
+          currentFilter = 'all';
+          currentSeries = null;
+          renderFilterPills();
+          renderGallery();
+        };
+        const discBtn = document.createElement('button');
+        discBtn.type = 'button';
+        discBtn.className = 'crumb-btn';
+        discBtn.textContent = currentFilter;
+        discBtn.onclick = () => {
+          currentSeries = null;
+          renderGallery();
+        };
+        crumbs.appendChild(homeBtn);
+        crumbs.insertAdjacentHTML('beforeend', `<span class="crumb-sep">/</span>`);
+        crumbs.appendChild(discBtn);
+        crumbs.insertAdjacentHTML('beforeend', `<span class="crumb-sep">/</span><span class="crumb-current">${escapeHTML(currentSeries)} (${resultCount})</span>`);
+
+        const backBtn = document.createElement('button');
+        backBtn.type = 'button';
+        backBtn.className = 'btn btn-ghost-olive btn-sm';
+        backBtn.textContent = `← ${currentFilter}`;
+        backBtn.onclick = () => {
+          currentSeries = null;
+          renderGallery();
+        };
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'btn btn-olive btn-sm owner-only';
+        addBtn.textContent = '+ Add to Series';
+        addBtn.onclick = () => openAddModal(currentFilter, currentSeries);
+        actions.appendChild(backBtn);
+        actions.appendChild(addBtn);
+      }
+
+      folderBar.appendChild(crumbs);
+      folderBar.appendChild(actions);
+    }
+
+    function renderWorkCards(items) {
+      worksGrid.innerHTML = '';
+      if (!items.length) {
         worksGrid.innerHTML = `
           <div style="grid-column: 1 / -1; text-align: center; padding: 54px 20px; border: 1px dashed var(--border-olive); border-radius: var(--radius-lg);">
-            <p class="serif" style="font-size: 1.8rem; margin-bottom: 8px;">No works match this filter yet.</p>
-            <p style="color: var(--beige-sand); font-size: 0.9rem;">Try clearing your search or click <strong>+ Add Work</strong> to upload new pieces.</p>
+            <p class="serif" style="font-size: 1.8rem; margin-bottom: 8px;">No works match this view yet.</p>
+            <p style="color: var(--beige-sand); font-size: 0.9rem;">Try clearing your search or picking another discipline.<span class="owner-only"> Or click <strong>+ Add Work</strong> to upload new pieces.</span></p>
           </div>`;
         return;
       }
 
-      worksGrid.innerHTML = '';
-      currentFiltered.forEach((work, index) => {
+      items.forEach((work, index) => {
         const card = document.createElement('article');
         card.className = 'work-card';
         card.setAttribute('data-cursor', work.category === 'Videography' ? 'PLAY' : 'VIEW');
 
         const thumb = document.createElement('div');
         thumb.className = 'work-thumb';
-        const src = safeUrl(work.mediaDataUrl, true) || safeUrl(work.mediaUrl, false);
+        appendMediaTo(thumb, work, true, card);
 
-        if (src) {
-          const ytId = parseYouTubeId(src);
-          if (ytId) {
-            const img = document.createElement('img');
-            img.src = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
-            img.alt = work.title;
-            img.onerror = () => { thumb.insertAdjacentHTML('afterbegin', buildArtworkSVG('vinyl')); img.remove(); };
-            thumb.appendChild(img);
-          } else if (work.mediaType === 'video' || /\.(mp4|webm|mov)(\?.*)?$/i.test(src)) {
-            const vid = document.createElement('video');
-            vid.src = src;
-            vid.muted = true;
-            vid.loop = true;
-            vid.playsInline = true;
-            card.addEventListener('mouseenter', () => vid.play().catch(() => {}));
-            card.addEventListener('mouseleave', () => vid.pause());
-            thumb.appendChild(vid);
-          } else if (parseVimeoId(src)) {
-            thumb.innerHTML = buildArtworkSVG('vinyl');
-          } else {
-            const img = document.createElement('img');
-            img.src = src;
-            img.alt = work.title;
-            thumb.appendChild(img);
-          }
-        } else if (work.artType && work.artType.startsWith('video')) {
-          const canvas = document.createElement('canvas');
-          thumb.appendChild(canvas);
-          galleryCanvasCtrls.push(attachAnimatedCanvas(canvas, work.artType));
-        } else {
-          thumb.innerHTML = buildArtworkSVG(work.artType);
-        }
-
+        const hasSource = !!safeUrl(work.sourceUrl, false);
         const badges = document.createElement('div');
         badges.className = 'work-badges';
         badges.innerHTML = `
           <div class="badge-group">
             <span class="badge-cat">${escapeHTML(work.category)}</span>
             ${isPinnedHero(work.id) ? '<span class="badge-pin">HERO</span>' : ''}
+            ${hasSource ? '<span class="badge-link">SOURCE ↗</span>' : ''}
           </div>
           <span class="badge-year">${escapeHTML(work.year)}</span>
         `;
@@ -3072,7 +4279,7 @@
             <p class="work-desc">${escapeHTML(work.description)}</p>
           </div>
           <div class="work-meta">
-            <span>${escapeHTML(work.client)}</span>
+            <span>${escapeHTML(getSeriesName(work))}</span>
             <span>${escapeHTML(work.format || work.category)}</span>
           </div>
         `;
@@ -3082,6 +4289,136 @@
         card.addEventListener('click', () => openLightboxByIndex(index));
         worksGrid.appendChild(card);
       });
+    }
+
+    function renderGallery() {
+      destroyGalleryCanvases();
+      const q = searchQuery.trim().toLowerCase();
+
+      // Safety guard: if currentSeries has no items left after delete/hide, fall back to Level 2
+      if (currentFilter !== 'all' && currentSeries) {
+        const stillExists = allWorks.some((w) => w.category === currentFilter && getSeriesName(w) === currentSeries);
+        if (!stillExists) currentSeries = null;
+      }
+
+      // Mode 0: Active search overrides folder hierarchy so nothing is ever hidden
+      if (q) {
+        viewToggle.style.display = 'inline-flex';
+        worksGrid.className = currentView === 'list' ? 'works-grid list-view' : 'works-grid';
+        currentFiltered = allWorks.filter((item) =>
+          (item.title || '').toLowerCase().includes(q) ||
+          (item.client || '').toLowerCase().includes(q) ||
+          (item.specs || '').toLowerCase().includes(q) ||
+          (item.category || '').toLowerCase().includes(q) ||
+          (item.description || '').toLowerCase().includes(q)
+        );
+        renderFolderBar({ mode: 'search', q: searchQuery.trim(), resultCount: currentFiltered.length, seriesCount: 0 });
+        renderWorkCards(currentFiltered);
+        return;
+      }
+
+      // Level 1: All Works -> Discipline cover thumbnails
+      if (currentFilter === 'all') {
+        viewToggle.style.display = 'none';
+        worksGrid.className = 'folders-grid';
+        worksGrid.innerHTML = '';
+        currentFiltered = [...allWorks];
+        renderFolderBar({ mode: 'disciplines', q: '', resultCount: allWorks.length, seriesCount: DISCIPLINES.length });
+
+        DISCIPLINES.forEach((disc) => {
+          const discItems = allWorks.filter((w) => w.category === disc.key);
+          const pinnedId = settings.pinnedHero?.[heroModeFromCategory(disc.key)];
+          const ordered = [...discItems].sort((a, b) => (a.id === pinnedId ? -1 : b.id === pinnedId ? 1 : 0));
+          const seriesCount = new Set(discItems.map(getSeriesName)).size;
+          const years = getYearRange(discItems);
+
+          const card = buildFolderCard({
+            tabLabel: `${disc.label}`,
+            title: disc.label,
+            subtitle: disc.tagline,
+            footerLeft: `${seriesCount} Series • ${discItems.length} Piece${discItems.length === 1 ? '' : 's'}`,
+            footerRight: 'Open Folder →',
+            items: ordered,
+            badgeLeft: `${discItems.length} WORK${discItems.length === 1 ? '' : 'S'}`,
+            badgeRight: years,
+            onClick: () => {
+              currentFilter = disc.key;
+              currentSeries = null;
+              renderFilterPills();
+              renderGallery();
+              scrollWorksTopIfNeeded();
+            }
+          });
+          worksGrid.appendChild(card);
+        });
+        return;
+      }
+
+      // Level 2: Inside a Discipline -> Series folders
+      const discWorks = allWorks.filter((w) => w.category === currentFilter);
+      if (!currentSeries) {
+        viewToggle.style.display = 'none';
+        worksGrid.className = 'folders-grid';
+        worksGrid.innerHTML = '';
+        currentFiltered = [...discWorks];
+
+        const seriesMap = new Map();
+        discWorks.forEach((w) => {
+          const key = getSeriesName(w);
+          if (!seriesMap.has(key)) seriesMap.set(key, []);
+          seriesMap.get(key).push(w);
+        });
+
+        const seriesEntries = [...seriesMap.entries()].sort((a, b) => {
+          const maxA = Math.max(...a[1].map((x) => x.createdAt || 0));
+          const maxB = Math.max(...b[1].map((x) => x.createdAt || 0));
+          if (maxB !== maxA) return maxB - maxA;
+          return a[0].localeCompare(b[0]);
+        });
+
+        renderFolderBar({ mode: 'series', q: '', resultCount: discWorks.length, seriesCount: seriesEntries.length });
+
+        if (!seriesEntries.length) {
+          worksGrid.className = 'works-grid';
+          worksGrid.innerHTML = `
+            <div style="grid-column: 1 / -1; text-align: center; padding: 54px 20px; border: 1px dashed var(--border-olive); border-radius: var(--radius-lg);">
+              <p class="serif" style="font-size: 1.8rem; margin-bottom: 8px;">No series folders in ${escapeHTML(currentFilter)} yet.</p>
+              <p style="color: var(--beige-sand); font-size: 0.9rem;">Tap <strong>+ Add to ${escapeHTML(currentFilter)}</strong> above to create your first folder.</p>
+            </div>`;
+          return;
+        }
+
+        seriesEntries.forEach(([seriesName, items]) => {
+          const years = getYearRange(items);
+          const hasLink = items.some((x) => !!safeUrl(x.sourceUrl, false));
+          const previewTitles = items.slice(0, 2).map((x) => x.title).join(' · ');
+          const extra = items.length > 2 ? ` +${items.length - 2} more` : '';
+          const card = buildFolderCard({
+            tabLabel: `SERIES • ${items.length}`,
+            title: seriesName,
+            subtitle: `${previewTitles}${extra}`,
+            footerLeft: hasLink ? `${items.length} Piece${items.length === 1 ? '' : 's'} • Source Linked` : `${items.length} Piece${items.length === 1 ? '' : 's'}`,
+            footerRight: 'Open Series →',
+            items,
+            badgeLeft: `${items.length} ITEM${items.length === 1 ? '' : 'S'}`,
+            badgeRight: years,
+            onClick: () => {
+              currentSeries = seriesName;
+              renderGallery();
+              scrollWorksTopIfNeeded();
+            }
+          });
+          worksGrid.appendChild(card);
+        });
+        return;
+      }
+
+      // Level 3: Inside a Series Folder -> Individual items
+      viewToggle.style.display = 'inline-flex';
+      worksGrid.className = currentView === 'list' ? 'works-grid list-view' : 'works-grid';
+      currentFiltered = discWorks.filter((w) => getSeriesName(w) === currentSeries);
+      renderFolderBar({ mode: 'items', q: '', resultCount: currentFiltered.length, seriesCount: 1 });
+      renderWorkCards(currentFiltered);
     }
 
     // =========================================================
@@ -3280,6 +4617,18 @@
         palRow.appendChild(sw);
       });
 
+      const sourceLink = document.getElementById('lbSourceLink');
+      const sourceHref = safeUrl(work.sourceUrl, false);
+      if (sourceLink) {
+        if (sourceHref) {
+          sourceLink.href = sourceHref;
+          sourceLink.style.display = 'inline-flex';
+        } else {
+          sourceLink.href = '#';
+          sourceLink.style.display = 'none';
+        }
+      }
+
       const bookBtn = document.getElementById('lbBookSimilar');
       bookBtn.onclick = () => {
         closeLightboxModal();
@@ -3374,13 +4723,21 @@
       document.getElementById('extractedPaletteWrap').style.display = 'none';
     }
 
-    function openAddModal() {
+    function openAddModal(presetCategory = '', presetSeries = '') {
       resetAddFormState();
+      populateSeriesDatalist();
+      if (presetCategory) {
+        document.getElementById('workCatInput').value = presetCategory;
+      }
+      if (presetSeries) {
+        document.getElementById('workClientInput').value = presetSeries;
+      }
       addModal.classList.add('open');
     }
 
     function openEditModal(work) {
       resetAddFormState();
+      populateSeriesDatalist();
       editingWorkId = work.id;
       document.getElementById('addModalHeading').textContent = 'Edit Project Details';
       document.getElementById('addWorkSubmitBtn').textContent = 'Save Changes →';
@@ -3391,6 +4748,7 @@
       document.getElementById('workYearInput').value = work.year || String(new Date().getFullYear());
       document.getElementById('workDescInput').value = work.description || '';
       document.getElementById('mediaUrlInput').value = work.mediaUrl || '';
+      document.getElementById('workSourceUrlInput').value = work.sourceUrl || '';
       document.getElementById('workPinCheckbox').checked = isPinnedHero(work.id);
       if (work.palette && work.palette.length) {
         renderExtractedPalette(work.palette);
@@ -3403,8 +4761,8 @@
       resetAddFormState();
     }
 
-    document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
-    document.getElementById('heroAddBtn').addEventListener('click', openAddModal);
+    document.getElementById('openAddModalBtn').addEventListener('click', () => openAddModal());
+    document.getElementById('heroAddBtn').addEventListener('click', () => openAddModal());
     document.getElementById('closeAddModal').addEventListener('click', closeAddModal);
     addModal.addEventListener('click', (e) => { if (e.target === addModal) closeAddModal(); });
 
@@ -3484,6 +4842,12 @@
     document.getElementById('addWorkForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const urlVal = document.getElementById('mediaUrlInput').value.trim();
+      const rawSourceUrl = document.getElementById('workSourceUrlInput').value.trim();
+      const cleanSourceUrl = rawSourceUrl ? safeUrl(rawSourceUrl, false) : '';
+      if (rawSourceUrl && !cleanSourceUrl) {
+        showToast('Source link must start with https:// or http://');
+        return;
+      }
       const baseTitle = document.getElementById('workTitleInput').value.trim();
       const category = document.getElementById('workCatInput').value;
       const client = document.getElementById('workClientInput').value.trim() || `${settings.brand} Studio`;
@@ -3505,6 +4869,7 @@
           specs,
           format: category,
           description,
+          sourceUrl: cleanSourceUrl || null,
           mediaDataUrl: firstNew ? firstNew.dataUrl : existing.mediaDataUrl,
           mediaUrl: urlVal || (firstNew ? null : existing.mediaUrl),
           mediaType: firstNew ? firstNew.mediaType : (urlVal ? detectUrlMediaType(urlVal) : existing.mediaType),
@@ -3516,6 +4881,8 @@
           saveSettings();
         }
         closeAddModal();
+        currentFilter = category;
+        currentSeries = client;
         await refreshWorks();
         showToast('Project updated');
         return;
@@ -3527,21 +4894,25 @@
       }
 
       let pinnedId = null;
+      let targetCat = category;
       if (pendingFiles.length) {
         for (let i = 0; i < pendingFiles.length; i++) {
           const f = pendingFiles[i];
+          const itemCat = f.mediaType === 'video' ? 'Videography' : category;
+          if (i === 0) targetCat = itemCat;
           const id = 'custom_' + Date.now() + '_' + i;
           const work = {
             id,
             isCustom: true,
             createdAt: Date.now() + i,
             title: pendingFiles.length > 1 ? `${baseTitle} (${i + 1})` : baseTitle,
-            category: f.mediaType === 'video' ? 'Videography' : category,
+            category: itemCat,
             year,
             client,
             specs,
-            format: f.mediaType === 'video' ? 'Video Upload' : category,
+            format: f.mediaType === 'video' ? 'Video Upload' : itemCat,
             description,
+            sourceUrl: cleanSourceUrl || null,
             mediaDataUrl: f.dataUrl,
             mediaUrl: null,
             mediaType: f.mediaType,
@@ -3563,6 +4934,7 @@
           specs,
           format: category,
           description,
+          sourceUrl: cleanSourceUrl || null,
           mediaDataUrl: null,
           mediaUrl: urlVal,
           mediaType: detectUrlMediaType(urlVal),
@@ -3573,13 +4945,17 @@
       }
 
       if (shouldPin && pinnedId) {
-        settings.pinnedHero[heroModeFromCategory(category)] = pinnedId;
+        settings.pinnedHero[heroModeFromCategory(targetCat)] = pinnedId;
         saveSettings();
       }
 
       closeAddModal();
+      searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      currentFilter = targetCat;
+      currentSeries = client;
       await refreshWorks();
-      showToast(`Published to ${settings.brand} Portfolio!`);
+      showToast(`Published to "${client}" folder!`);
       document.getElementById('works').scrollIntoView({ behavior: 'smooth' });
     });
 
@@ -3594,13 +4970,15 @@
     // =========================================================
     async function renderPortrait() {
       const box = document.getElementById('morganPortraitArt');
-      const saved = await getMeta('portraitDataUrl');
-      currentPortraitDataUrl = saved;
+      const localSaved = await getMeta('portraitDataUrl');
+      const fallbackPub = publishedData && safeUrl(publishedData.portraitDataUrl, true) ? publishedData.portraitDataUrl : null;
+      const saved = localSaved || fallbackPub;
+      currentPortraitDataUrl = localSaved || fallbackPub;
       const resetBtn = document.getElementById('resetPortraitBtn');
 
       if (saved && safeUrl(saved, true)) {
         box.innerHTML = `<img src="${saved}" alt="${escapeHTML(settings.founder)} portrait" />`;
-        resetBtn.style.display = 'inline-flex';
+        resetBtn.style.display = localSaved ? 'inline-flex' : 'none';
       } else {
         box.innerHTML = `
           <svg viewBox="0 0 600 690" xmlns="http://www.w3.org/2000/svg">
@@ -3643,6 +5021,125 @@
     });
 
     // =========================================================
+    // 10b. BEFORE / AFTER COLOR-GRADE SLIDER
+    // =========================================================
+    function buildColorLabSVG(isGraded) {
+      const skyTop = isGraded ? '#222C1F' : '#7B7E78';
+      const skyBot = isGraded ? '#C2AF88' : '#A9ACA6';
+      const sun = isGraded ? '#F6F1E6' : '#C9CBC7';
+      const hill1 = isGraded ? '#32402C' : '#80827E';
+      const hill2 = isGraded ? '#182016' : '#646763';
+      const arch = isGraded ? '#EAE0CC' : '#B2B4B0';
+      const glow = isGraded ? '0.68' : '0.18';
+      const contrastNote = isGraded ? 'GRADED • D1G0V LUT' : 'LOG-C • FLAT RAW';
+      return `
+        <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="sky_${isGraded ? 'a' : 'b'}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${skyTop}"/>
+              <stop offset="100%" stop-color="${skyBot}"/>
+            </linearGradient>
+            <radialGradient id="sun_${isGraded ? 'a' : 'b'}" cx="52%" cy="40%" r="36%">
+              <stop offset="0%" stop-color="${sun}" stop-opacity="${glow}"/>
+              <stop offset="100%" stop-color="${sun}" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="800" height="500" fill="url(#sky_${isGraded ? 'a' : 'b'})"/>
+          <rect width="800" height="500" fill="url(#sun_${isGraded ? 'a' : 'b'})"/>
+          <circle cx="416" cy="202" r="76" fill="${sun}" opacity="${isGraded ? '0.92' : '0.52'}"/>
+          <path d="M0,330 Q180,240 360,315 T800,285 L800,500 L0,500 Z" fill="${hill1}"/>
+          <path d="M0,385 Q240,310 470,380 T800,340 L800,500 L0,500 Z" fill="${hill2}"/>
+          <path d="M315,500 L315,248 A100,100 0 0 1 515,248 L515,500" fill="none" stroke="${arch}" stroke-width="5" opacity="${isGraded ? '0.78' : '0.4'}"/>
+          <circle cx="415" cy="248" r="18" fill="${isGraded ? '#C2AF88' : '#8A8C89'}"/>
+          <rect x="28" y="438" width="176" height="32" rx="16" fill="#000" opacity="0.28"/>
+          <text x="44" y="459" fill="${arch}" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600">${contrastNote}</text>
+        </svg>`;
+    }
+
+    async function renderBeforeAfter() {
+      const beforeLayer = document.getElementById('baBeforeLayer');
+      const afterLayer = document.getElementById('baAfterLayer');
+      const resetBtn = document.getElementById('resetBaBtn');
+      if (!beforeLayer || !afterLayer) return;
+
+      const localBefore = await getMeta('baBeforeDataUrl');
+      const localAfter = await getMeta('baAfterDataUrl');
+      const pubBefore = publishedData?.beforeAfter?.before && safeUrl(publishedData.beforeAfter.before, true) ? publishedData.beforeAfter.before : null;
+      const pubAfter = publishedData?.beforeAfter?.after && safeUrl(publishedData.beforeAfter.after, true) ? publishedData.beforeAfter.after : null;
+
+      const bSrc = localBefore || pubBefore;
+      const aSrc = localAfter || pubAfter;
+      currentBaBeforeDataUrl = bSrc;
+      currentBaAfterDataUrl = aSrc;
+
+      beforeLayer.innerHTML = (bSrc && safeUrl(bSrc, true))
+        ? `<img src="${bSrc}" alt="Before raw frame" />`
+        : buildColorLabSVG(false);
+      afterLayer.innerHTML = (aSrc && safeUrl(aSrc, true))
+        ? `<img src="${aSrc}" alt="After D1G0V color grade" />`
+        : buildColorLabSVG(true);
+
+      if (resetBtn) resetBtn.style.display = (localBefore || localAfter) ? 'inline-flex' : 'none';
+      updateBaSlider(document.getElementById('baRange')?.value || 50);
+    }
+
+    function updateBaSlider(val) {
+      const pct = Math.max(2, Math.min(98, Number(val) || 50));
+      const beforeLayer = document.getElementById('baBeforeLayer');
+      const divider = document.getElementById('baDivider');
+      if (beforeLayer) beforeLayer.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+      if (divider) divider.style.left = `${pct}%`;
+    }
+
+    const baRangeEl = document.getElementById('baRange');
+    if (baRangeEl) {
+      baRangeEl.addEventListener('input', (e) => updateBaSlider(e.target.value));
+    }
+
+    const uploadBaBeforeBtn = document.getElementById('uploadBaBeforeBtn');
+    const uploadBaAfterBtn = document.getElementById('uploadBaAfterBtn');
+    const baBeforeInput = document.getElementById('baBeforeInput');
+    const baAfterInput = document.getElementById('baAfterInput');
+    const resetBaBtn = document.getElementById('resetBaBtn');
+
+    if (uploadBaBeforeBtn && baBeforeInput) {
+      uploadBaBeforeBtn.addEventListener('click', () => baBeforeInput.click());
+      baBeforeInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          await setMeta('baBeforeDataUrl', reader.result);
+          await renderBeforeAfter();
+          showToast('Before (Raw) frame uploaded');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    if (uploadBaAfterBtn && baAfterInput) {
+      uploadBaAfterBtn.addEventListener('click', () => baAfterInput.click());
+      baAfterInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          await setMeta('baAfterDataUrl', reader.result);
+          await renderBeforeAfter();
+          showToast('After (Graded) frame uploaded');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    if (resetBaBtn) {
+      resetBaBtn.addEventListener('click', async () => {
+        await setMeta('baBeforeDataUrl', null);
+        await setMeta('baAfterDataUrl', null);
+        await renderBeforeAfter();
+        showToast('Color Lab reset to studio preview');
+      });
+    }
+
+    // =========================================================
     // 11. STUDIO SETTINGS MODAL (PROFILE, SOCIALS, RATES)
     // =========================================================
     const settingsModal = document.getElementById('settingsModal');
@@ -3655,6 +5152,15 @@
       document.getElementById('setHeroBio').value = settings.heroBio;
       document.getElementById('setAbout1').value = settings.about1;
       document.getElementById('setAbout2').value = settings.about2;
+      document.getElementById('setEduTitle').value = settings.eduTitle || DEFAULT_SETTINGS.eduTitle;
+      document.getElementById('setEduSub').value = settings.eduSub || DEFAULT_SETTINGS.eduSub;
+      document.getElementById('setExp1Role').value = settings.exp1Role || DEFAULT_SETTINGS.exp1Role;
+      document.getElementById('setExp1Period').value = settings.exp1Period || DEFAULT_SETTINGS.exp1Period;
+      document.getElementById('setExp1Org').value = settings.exp1Org || DEFAULT_SETTINGS.exp1Org;
+      document.getElementById('setExp2Role').value = settings.exp2Role || DEFAULT_SETTINGS.exp2Role;
+      document.getElementById('setExp2Period').value = settings.exp2Period || DEFAULT_SETTINGS.exp2Period;
+      document.getElementById('setExp2Org').value = settings.exp2Org || DEFAULT_SETTINGS.exp2Org;
+      document.getElementById('setClientsList').value = settings.clientsList ?? DEFAULT_SETTINGS.clientsList;
 
       document.getElementById('setEmail').value = settings.email;
       document.getElementById('setWhatsApp').value = settings.whatsapp;
@@ -3663,6 +5169,24 @@
       document.getElementById('setYouTube').value = settings.youtube;
       document.getElementById('setX').value = settings.x;
       document.getElementById('setTikTok').value = settings.tiktok;
+
+      const currentQuotes = Array.isArray(settings.testimonials) && settings.testimonials.length
+        ? settings.testimonials
+        : structuredClone(DEFAULT_SETTINGS.testimonials);
+      const qEditor = document.getElementById('quotesEditorContainer');
+      if (qEditor) {
+        qEditor.innerHTML = [0, 1, 2].map((idx) => {
+          const item = currentQuotes[idx] || { quote: '', author: '', role: '' };
+          return `
+            <div style="background:var(--beige-warm);border:1px solid var(--border-beige);border-radius:12px;padding:12px;display:grid;gap:8px;">
+              <div class="field"><label>Quote ${idx + 1}</label><textarea rows="2" data-quote-idx="${idx}" data-quote-field="quote">${escapeHTML(item.quote || '')}</textarea></div>
+              <div class="form-2col">
+                <div class="field"><label>Client Name</label><input type="text" data-quote-idx="${idx}" data-quote-field="author" value="${escapeHTML(item.author || '')}" /></div>
+                <div class="field"><label>Project / Role</label><input type="text" data-quote-idx="${idx}" data-quote-field="role" value="${escapeHTML(item.role || '')}" /></div>
+              </div>
+            </div>`;
+        }).join('');
+      }
 
       const editor = document.getElementById('ratesEditorContainer');
       editor.innerHTML = settings.rates.map((pkg, i) => `
@@ -3700,6 +5224,8 @@
     document.getElementById('editRatesBtn').addEventListener('click', () => openSettingsModal('rates'));
     document.getElementById('editBioBtn').addEventListener('click', () => openSettingsModal('profile'));
     document.getElementById('manageSocialsBtn').addEventListener('click', () => openSettingsModal('socials'));
+    const editReviewsBtn = document.getElementById('editReviewsBtn');
+    if (editReviewsBtn) editReviewsBtn.addEventListener('click', () => openSettingsModal('reviews'));
     document.getElementById('closeSettingsModal').addEventListener('click', () => settingsModal.classList.remove('open'));
     settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.classList.remove('open'); });
 
@@ -3712,6 +5238,30 @@
       settings.heroBio = document.getElementById('setHeroBio').value.trim() || DEFAULT_SETTINGS.heroBio;
       settings.about1 = document.getElementById('setAbout1').value.trim() || DEFAULT_SETTINGS.about1;
       settings.about2 = document.getElementById('setAbout2').value.trim() || DEFAULT_SETTINGS.about2;
+      settings.eduTitle = document.getElementById('setEduTitle').value.trim() || DEFAULT_SETTINGS.eduTitle;
+      settings.eduSub = document.getElementById('setEduSub').value.trim() || DEFAULT_SETTINGS.eduSub;
+      settings.exp1Role = document.getElementById('setExp1Role').value.trim() || DEFAULT_SETTINGS.exp1Role;
+      settings.exp1Period = document.getElementById('setExp1Period').value.trim() || DEFAULT_SETTINGS.exp1Period;
+      settings.exp1Org = document.getElementById('setExp1Org').value.trim() || DEFAULT_SETTINGS.exp1Org;
+      settings.exp2Role = document.getElementById('setExp2Role').value.trim() || DEFAULT_SETTINGS.exp2Role;
+      settings.exp2Period = document.getElementById('setExp2Period').value.trim() || DEFAULT_SETTINGS.exp2Period;
+      settings.exp2Org = document.getElementById('setExp2Org').value.trim() || DEFAULT_SETTINGS.exp2Org;
+      settings.clientsList = document.getElementById('setClientsList').value.trim();
+
+      const prevQuotes = Array.isArray(settings.testimonials) ? settings.testimonials : DEFAULT_SETTINGS.testimonials;
+      const newQuotes = [0, 1, 2].map((idx) => {
+        const qEl = document.querySelector(`[data-quote-idx="${idx}"][data-quote-field="quote"]`);
+        const aEl = document.querySelector(`[data-quote-idx="${idx}"][data-quote-field="author"]`);
+        const rEl = document.querySelector(`[data-quote-idx="${idx}"][data-quote-field="role"]`);
+        const quote = qEl ? qEl.value.trim() : '';
+        const author = aEl ? aEl.value.trim() : '';
+        const role = rEl ? rEl.value.trim() : '';
+        const prev = prevQuotes[idx] || {};
+        const stillTemplate = Boolean(prev.isTemplate) && quote === (prev.quote || '').trim() && author === (prev.author || '').trim();
+        return { quote, author, role, isTemplate: stillTemplate };
+      });
+      settings.testimonials = newQuotes;
+
       settings.email = document.getElementById('setEmail').value.trim() || DEFAULT_SETTINGS.email;
       settings.whatsapp = document.getElementById('setWhatsApp').value.trim();
       settings.instagram = document.getElementById('setInstagram').value.trim();
@@ -3769,7 +5319,10 @@
 
     document.querySelectorAll('.jump-filter').forEach((btn) => {
       btn.addEventListener('click', () => {
+        searchQuery = '';
+        document.getElementById('searchInput').value = '';
         currentFilter = btn.dataset.filter;
+        currentSeries = null;
         renderFilterPills();
         renderGallery();
         document.getElementById('works').scrollIntoView({ behavior: 'smooth' });
@@ -3789,23 +5342,462 @@
 
     document.getElementById('printRatesBtn').addEventListener('click', () => window.print());
 
-    document.getElementById('exportPortfolioBtn').addEventListener('click', async () => {
-      const custom = await getCustomWorks();
-      const payload = {
-        version: 2,
-        exportedAt: new Date().toISOString(),
-        settings,
-        portraitDataUrl: currentPortraitDataUrl || null,
-        customWorks: custom
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
+    let currentExportUrl = null;
+    let currentExportBlob = null;
+    let pendingExportSnapshot = null;
+    const exportModal = document.getElementById('exportModal');
+    const exportBtn = document.getElementById('exportPortfolioBtn');
+    const exportOptimizeBtn = document.getElementById('exportOptimizeBtn');
+    const exportDirectLink = document.getElementById('exportDirectLink');
+    const exportShareBtn = document.getElementById('exportShareBtn');
+    const exportSettingsOnlyBtn = document.getElementById('exportSettingsOnlyBtn');
+    const exportSummaryText = document.getElementById('exportSummaryText');
+    const exportWarningBox = document.getElementById('exportWarningBox');
+    const exportBreakdownBox = document.getElementById('exportBreakdownBox');
+
+    function releaseExportUrl() {
+      if (currentExportUrl) {
+        try { URL.revokeObjectURL(currentExportUrl); } catch {}
+        currentExportUrl = null;
+      }
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function estimateStrBytes(str) {
+      return typeof str === 'string' ? str.length : 0;
+    }
+
+    function estimateWorkBytes(w) {
+      return estimateStrBytes(w?.mediaDataUrl) + estimateStrBytes(w?.title) + estimateStrBytes(w?.description) + 600;
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const comma = dataUrl.indexOf(',');
+      if (comma < 0) return null;
+      const header = dataUrl.slice(0, comma);
+      const mimeMatch = header.match(/data:([^;]+)/i);
+      const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+      const b64 = dataUrl.slice(comma + 1);
+      const binary = atob(b64);
+      const len = binary.length;
+      const arr = new Uint8Array(len);
+      for (let i = 0; i < len; i++) arr[i] = binary.charCodeAt(i);
+      return new Blob([arr], { type: mime });
+    }
+
+    function compressImageDataUrl(dataUrl, maxDim = 1280, quality = 0.78) {
+      return new Promise((resolve) => {
+        if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+          resolve(dataUrl);
+          return;
+        }
+        // Skip tiny already-compressed images under ~160 KB
+        if (dataUrl.length < 220000) {
+          resolve(dataUrl);
+          return;
+        }
+        const img = new Image();
+        let done = false;
+        const finish = (res) => { if (!done) { done = true; resolve(res); } };
+        const timer = setTimeout(() => finish(dataUrl), 8000);
+        img.onload = () => {
+          clearTimeout(timer);
+          try {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (!w || !h) { finish(dataUrl); return; }
+            const scale = Math.min(1, maxDim / Math.max(w, h));
+            w = Math.max(1, Math.round(w * scale));
+            h = Math.max(1, Math.round(h * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            const out = canvas.toDataURL('image/jpeg', quality);
+            finish(out && out.length < dataUrl.length ? out : dataUrl);
+          } catch {
+            finish(dataUrl);
+          }
+        };
+        img.onerror = () => { clearTimeout(timer); finish(dataUrl); };
+        img.src = dataUrl;
+      });
+    }
+
+    function extractVideoPosterDataUrl(videoDataUrl, maxDim = 1080, quality = 0.76) {
+      return new Promise((resolve) => {
+        if (!videoDataUrl || typeof videoDataUrl !== 'string' || !videoDataUrl.startsWith('data:video/')) {
+          resolve(null);
+          return;
+        }
+        let blobUrl = null;
+        try {
+          const blob = dataUrlToBlob(videoDataUrl);
+          if (!blob) { resolve(null); return; }
+          blobUrl = URL.createObjectURL(blob);
+        } catch {
+          resolve(null);
+          return;
+        }
+        const vid = document.createElement('video');
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.preload = 'auto';
+        let done = false;
+        const finish = (res) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch {}
+          if (blobUrl) { try { URL.revokeObjectURL(blobUrl); } catch {} }
+          resolve(res);
+        };
+        const timer = setTimeout(() => finish(null), 9000);
+        const grab = () => {
+          try {
+            const vw = vid.videoWidth;
+            const vh = vid.videoHeight;
+            if (!vw || !vh) { finish(null); return; }
+            const scale = Math.min(1, maxDim / Math.max(vw, vh));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(vw * scale));
+            canvas.height = Math.max(1, Math.round(vh * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+            finish(canvas.toDataURL('image/jpeg', quality));
+          } catch {
+            finish(null);
+          }
+        };
+        vid.onloadeddata = () => {
+          if (vid.duration && vid.duration > 0.5) {
+            try { vid.currentTime = Math.min(0.4, vid.duration * 0.15); return; } catch {}
+          }
+          grab();
+        };
+        vid.onseeked = grab;
+        vid.onerror = () => finish(null);
+        vid.src = blobUrl;
+      });
+    }
+
+    function triggerBlobDownload(url, filename) {
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${settings.brand}-Portfolio-Backup.json`;
+      a.download = filename;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
-      showToast('Full vault backup exported');
+      setTimeout(() => a.remove(), 1000);
+    }
+
+    function buildChunkedExportBlob(metaObj, worksArray) {
+      const parts = [
+        '{"version":3,"exportedAt":', JSON.stringify(metaObj.exportedAt),
+        ',"settings":', JSON.stringify(metaObj.settings),
+        ',"portraitDataUrl":', JSON.stringify(metaObj.portraitDataUrl),
+        ',"beforeAfter":', JSON.stringify(metaObj.beforeAfter),
+        ',"customWorks":['
+      ];
+      worksArray.forEach((w, idx) => {
+        if (idx > 0) parts.push(',');
+        parts.push(JSON.stringify(w));
+      });
+      parts.push(']}');
+      return new Blob(parts, { type: 'application/json' });
+    }
+
+    function openExportResult(blob, summaryMsg, warningMsg, opts = {}) {
+      releaseExportUrl();
+      currentExportBlob = blob;
+      currentExportUrl = URL.createObjectURL(blob);
+
+      exportDirectLink.href = currentExportUrl;
+      exportDirectLink.download = 'portfolio-data.json';
+      exportDirectLink.style.display = 'inline-flex';
+      exportDirectLink.textContent = `Download portfolio-data.json (${formatBytes(blob.size)})`;
+      exportSummaryText.textContent = summaryMsg;
+
+      if (warningMsg) {
+        exportWarningBox.style.display = 'block';
+        exportWarningBox.textContent = warningMsg;
+      } else {
+        exportWarningBox.style.display = 'none';
+        exportWarningBox.textContent = '';
+      }
+
+      exportBreakdownBox.style.display = opts.breakdownHtml ? 'block' : 'none';
+      exportBreakdownBox.innerHTML = opts.breakdownHtml || '';
+
+      exportOptimizeBtn.style.display = opts.showOptimize ? 'inline-flex' : 'none';
+      exportOptimizeBtn.disabled = false;
+      exportOptimizeBtn.textContent = opts.optimizeLabel || 'Optimize All Works for GitHub (< 25 MB)';
+
+      exportSettingsOnlyBtn.style.display = opts.showTinyFallback ? 'inline-flex' : 'none';
+
+      let canShareFile = false;
+      try {
+        if (navigator.canShare && typeof File === 'function') {
+          const testFile = new File([blob], 'portfolio-data.json', { type: 'application/json' });
+          canShareFile = navigator.canShare({ files: [testFile] });
+        }
+      } catch {
+        canShareFile = false;
+      }
+      exportShareBtn.style.display = canShareFile ? 'inline-flex' : 'none';
+
+      exportModal.classList.add('open');
+      if (opts.autoDownload !== false) {
+        try {
+          triggerBlobDownload(currentExportUrl, 'portfolio-data.json');
+        } catch {}
+      }
+    }
+
+    function renderBreakdownHtml(works, portraitBytes, baBytes) {
+      const rows = works.map((w) => ({
+        label: w.title || 'Untitled',
+        kind: (w.mediaType === 'video' || (w.mediaDataUrl || '').startsWith('data:video/')) ? 'Video' : 'Image',
+        bytes: estimateWorkBytes(w)
+      }));
+      if (portraitBytes > 100000) rows.push({ label: 'Portrait Photo', kind: 'Portrait', bytes: portraitBytes });
+      if (baBytes > 100000) rows.push({ label: 'Before / After Photos', kind: 'Color Lab', bytes: baBytes });
+      rows.sort((a, b) => b.bytes - a.bytes);
+      const top = rows.slice(0, 4);
+      if (!top.length) return '';
+      return `<strong>Largest items:</strong><br>` +
+        top.map((r) => `• ${escapeHTML(r.label)} (${escapeHTML(r.kind)}) — <strong>${formatBytes(r.bytes)}</strong>`).join('<br>');
+    }
+
+    document.getElementById('closeExportModal').addEventListener('click', () => exportModal.classList.remove('open'));
+    exportModal.addEventListener('click', (e) => { if (e.target === exportModal) exportModal.classList.remove('open'); });
+
+    exportShareBtn.addEventListener('click', async () => {
+      if (!currentExportBlob) return;
+      try {
+        const file = new File([currentExportBlob], 'portfolio-data.json', { type: 'application/json' });
+        await navigator.share({ title: 'D1G0V portfolio-data.json', files: [file] });
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          showToast('Use the Download button above to save the file.');
+        }
+      }
+    });
+
+    exportSettingsOnlyBtn.addEventListener('click', () => {
+      try {
+        const pubBa = (publishedData && publishedData.beforeAfter) ? publishedData.beforeAfter : {};
+        const tinyBlob = buildChunkedExportBlob({
+          exportedAt: new Date().toISOString(),
+          settings,
+          portraitDataUrl: currentPortraitDataUrl || (publishedData && publishedData.portraitDataUrl) || null,
+          beforeAfter: (currentBaBeforeDataUrl || pubBa.before || currentBaAfterDataUrl || pubBa.after)
+            ? { before: currentBaBeforeDataUrl || pubBa.before || null, after: currentBaAfterDataUrl || pubBa.after || null }
+            : null
+        }, []);
+        openExportResult(
+          tinyBlob,
+          `Settings, quotes, bio & portrait only (${formatBytes(tinyBlob.size)}). Uploaded works were skipped.`,
+          '',
+          { showTinyFallback: false, showOptimize: false }
+        );
+        showToast('Settings-only export ready!');
+      } catch (err) {
+        showToast('Settings export failed: ' + (err?.message || 'unknown error'));
+      }
+    });
+
+    async function runOptimizedExport(snapshot) {
+      const total = snapshot.allCustom.length;
+      exportOptimizeBtn.disabled = true;
+      exportDirectLink.style.display = 'none';
+      exportShareBtn.style.display = 'none';
+      exportWarningBox.style.display = 'none';
+
+      let videoThumbsMade = 0;
+      let photosShrunk = 0;
+      const optWorks = [];
+
+      const runPass = async (maxImgDim, imgQuality, videosToPoster) => {
+        optWorks.length = 0;
+        videoThumbsMade = 0;
+        photosShrunk = 0;
+
+        for (let i = 0; i < total; i++) {
+          const w = snapshot.allCustom[i];
+          exportSummaryText.textContent = `Optimizing work ${i + 1} of ${total}: ${w.title || 'Untitled'}…`;
+          await new Promise((r) => setTimeout(r, 0));
+
+          const copy = { ...w };
+          const dUrl = typeof copy.mediaDataUrl === 'string' ? copy.mediaDataUrl : '';
+          const isVideoData = dUrl.startsWith('data:video/') || (copy.mediaType === 'video' && dUrl.length > 2500000);
+
+          if (isVideoData && (videosToPoster || dUrl.length > 3500000)) {
+            const poster = await extractVideoPosterDataUrl(dUrl, maxImgDim, imgQuality);
+            if (poster) {
+              copy.mediaDataUrl = poster;
+              copy.mediaType = 'image';
+              videoThumbsMade++;
+            } else {
+              copy.mediaDataUrl = null;
+              copy.mediaType = 'image';
+              copy.artType = copy.artType || 'video-reel';
+              videoThumbsMade++;
+            }
+          } else if (dUrl.startsWith('data:image/')) {
+            const shrunk = await compressImageDataUrl(dUrl, maxImgDim, imgQuality);
+            if (shrunk && shrunk.length < dUrl.length) photosShrunk++;
+            copy.mediaDataUrl = shrunk;
+          }
+          optWorks.push(copy);
+        }
+
+        exportSummaryText.textContent = 'Optimizing portrait & Before/After images…';
+        await new Promise((r) => setTimeout(r, 0));
+        const optPortrait = await compressImageDataUrl(snapshot.portraitDataUrl, maxImgDim, Math.min(0.82, imgQuality + 0.04));
+        const optBefore = await compressImageDataUrl(snapshot.outBefore, maxImgDim, Math.min(0.82, imgQuality + 0.04));
+        const optAfter = await compressImageDataUrl(snapshot.outAfter, maxImgDim, Math.min(0.82, imgQuality + 0.04));
+
+        return buildChunkedExportBlob({
+          exportedAt: new Date().toISOString(),
+          settings,
+          portraitDataUrl: optPortrait || null,
+          beforeAfter: (optBefore || optAfter) ? { before: optBefore || null, after: optAfter || null } : null
+        }, optWorks);
+      };
+
+      try {
+        let blob = await runPass(1280, 0.78, true);
+        if (blob.size > 23 * 1024 * 1024) {
+          exportSummaryText.textContent = `Still ${formatBytes(blob.size)} — running extra compression pass…`;
+          blob = await runPass(900, 0.65, true);
+        }
+        if (blob.size > 23 * 1024 * 1024) {
+          exportSummaryText.textContent = `Still ${formatBytes(blob.size)} — compacting thumbnails further…`;
+          blob = await runPass(680, 0.56, true);
+        }
+
+        const sizeMb = blob.size / (1024 * 1024);
+        const notes = [];
+        if (photosShrunk) notes.push(`${photosShrunk} photo${photosShrunk === 1 ? '' : 's'} compressed`);
+        if (videoThumbsMade) notes.push(`${videoThumbsMade} heavy video${videoThumbsMade === 1 ? '' : 's'} saved as cover thumbnail (link full video via Source URL ↗)`);
+        const detail = notes.length ? ` (${notes.join(' • ')})` : '';
+
+        openExportResult(
+          blob,
+          `Ready! Shrank from ${formatBytes(snapshot.estBytes)} → ${formatBytes(blob.size)} — all ${total} work${total === 1 ? '' : 's'} included${detail}.`,
+          sizeMb > 24 ? `Still ${sizeMb.toFixed(1)} MB (GitHub web limit is 25 MB). Try removing a few heavy items or upload via GitHub Desktop.` : '',
+          {
+            showOptimize: false,
+            showTinyFallback: sizeMb > 24,
+            breakdownHtml: renderBreakdownHtml(optWorks, 0, 0),
+            autoDownload: sizeMb <= 24
+          }
+        );
+        showToast(`Optimized! ${formatBytes(blob.size)} ready`);
+      } catch (err) {
+        exportSummaryText.textContent = `Optimization failed: ${(err && err.message) || 'phone memory limit reached'}.`;
+        exportWarningBox.style.display = 'block';
+        exportWarningBox.textContent = 'Tip: Delete the heaviest raw video file on this phone (re-add it with a YouTube/Drive/TikTok Source URL instead), then tap Export JSON again.';
+        exportOptimizeBtn.disabled = false;
+        exportOptimizeBtn.style.display = 'inline-flex';
+        exportSettingsOnlyBtn.style.display = 'inline-flex';
+        showToast('Optimization hit a memory error');
+      }
+    }
+
+    exportOptimizeBtn.addEventListener('click', () => {
+      if (pendingExportSnapshot) runOptimizedExport(pendingExportSnapshot);
+    });
+
+    exportBtn.addEventListener('click', async () => {
+      const prevLabel = exportBtn.textContent;
+      exportBtn.textContent = 'Checking…';
+      exportBtn.disabled = true;
+      try {
+        const localCustom = await getCustomWorks();
+        const localIds = new Set(localCustom.map((w) => w.id));
+        const syncedWorks = (publishedData && Array.isArray(publishedData.customWorks))
+          ? publishedData.customWorks.filter((w) => w && w.id && !localIds.has(w.id))
+          : [];
+        const allCustom = [...localCustom, ...syncedWorks];
+        const pubBa = (publishedData && publishedData.beforeAfter) ? publishedData.beforeAfter : {};
+        const outBefore = currentBaBeforeDataUrl || pubBa.before || null;
+        const outAfter = currentBaAfterDataUrl || pubBa.after || null;
+        const portraitDataUrl = currentPortraitDataUrl || (publishedData && publishedData.portraitDataUrl) || null;
+
+        const portraitBytes = estimateStrBytes(portraitDataUrl);
+        const baBytes = estimateStrBytes(outBefore) + estimateStrBytes(outAfter);
+        const worksBytes = allCustom.reduce((sum, w) => sum + estimateWorkBytes(w), 0);
+        const estBytes = portraitBytes + baBytes + worksBytes + 4096;
+        const estMb = estBytes / (1024 * 1024);
+
+        pendingExportSnapshot = { allCustom, portraitDataUrl, outBefore, outAfter, estBytes };
+        const breakdownHtml = renderBreakdownHtml(allCustom, portraitBytes, baBytes);
+
+        // If > 22 MB (like 625 MB!), skip building the giant raw blob so Android Chrome never crashes
+        if (estMb > 22) {
+          releaseExportUrl();
+          exportDirectLink.style.display = 'none';
+          exportShareBtn.style.display = 'none';
+          exportSummaryText.textContent = `Your library is ${formatBytes(estBytes)} (${allCustom.length} work${allCustom.length === 1 ? '' : 's'}) — too large for GitHub's 25 MB upload limit as raw files.`;
+          exportWarningBox.style.display = 'block';
+          exportWarningBox.textContent = 'Tap the green button below to shrink photos and save video cover thumbnails inside portfolio-data.json while keeping EVERY work card, folder, title, and spec. Your originals on this phone stay untouched!';
+          exportBreakdownBox.style.display = breakdownHtml ? 'block' : 'none';
+          exportBreakdownBox.innerHTML = breakdownHtml;
+          exportOptimizeBtn.style.display = 'inline-flex';
+          exportOptimizeBtn.disabled = false;
+          exportOptimizeBtn.textContent = 'Optimize All Works for GitHub (< 25 MB)';
+          exportSettingsOnlyBtn.style.display = 'inline-flex';
+          exportModal.classList.add('open');
+          showToast(`Library is ${formatBytes(estBytes)} — tap Optimize`);
+          return;
+        }
+
+        const blob = buildChunkedExportBlob({
+          exportedAt: new Date().toISOString(),
+          settings,
+          portraitDataUrl,
+          beforeAfter: (outBefore || outAfter) ? { before: outBefore, after: outAfter } : null
+        }, allCustom);
+
+        openExportResult(
+          blob,
+          `Ready: ${allCustom.length} custom work${allCustom.length === 1 ? '' : 's'} + settings, quotes & studio images (${formatBytes(blob.size)}).`,
+          '',
+          {
+            showOptimize: blob.size > 4 * 1024 * 1024,
+            optimizeLabel: 'Make Even Smaller (Faster Load)',
+            showTinyFallback: false,
+            breakdownHtml: blob.size > 4 * 1024 * 1024 ? breakdownHtml : ''
+          }
+        );
+        showToast(`portfolio-data.json ready (${formatBytes(blob.size)})`);
+      } catch (err) {
+        const msg = (err && err.message) ? err.message : 'Your uploaded media may be too large for phone memory.';
+        exportSummaryText.textContent = `Could not bundle raw works: ${msg}`;
+        exportWarningBox.style.display = 'block';
+        exportWarningBox.textContent = 'Tip: Large raw videos/images exceed mobile memory. Tap "Settings & Quotes Only" below, or delete heavy raw videos and link them with the Source URL field instead.';
+        exportBreakdownBox.style.display = 'none';
+        exportOptimizeBtn.style.display = 'none';
+        exportDirectLink.style.display = 'none';
+        exportShareBtn.style.display = 'none';
+        exportSettingsOnlyBtn.style.display = 'inline-flex';
+        exportModal.classList.add('open');
+        showToast('Export hit an error — see popup');
+      } finally {
+        exportBtn.textContent = prevLabel;
+        exportBtn.disabled = false;
+      }
     });
 
     document.getElementById('importPortfolioBtn').addEventListener('click', () => {
@@ -3826,11 +5818,22 @@
           }
         } else {
           if (data.settings) {
-            settings = { ...structuredClone(DEFAULT_SETTINGS), ...data.settings };
+            settings = {
+              ...structuredClone(DEFAULT_SETTINGS),
+              ...data.settings,
+              pinnedHero: { ...DEFAULT_SETTINGS.pinnedHero, ...(data.settings.pinnedHero || {}) },
+              rates: Array.isArray(data.settings.rates) && data.settings.rates.length ? data.settings.rates : structuredClone(DEFAULT_SETTINGS.rates),
+              testimonials: Array.isArray(data.settings.testimonials) ? data.settings.testimonials : structuredClone(DEFAULT_SETTINGS.testimonials),
+              hiddenBuiltinIds: Array.isArray(data.settings.hiddenBuiltinIds) ? data.settings.hiddenBuiltinIds : []
+            };
             saveSettings();
           }
           if (data.portraitDataUrl) {
             await setMeta('portraitDataUrl', data.portraitDataUrl);
+          }
+          if (data.beforeAfter) {
+            if (data.beforeAfter.before) await setMeta('baBeforeDataUrl', data.beforeAfter.before);
+            if (data.beforeAfter.after) await setMeta('baAfterDataUrl', data.beforeAfter.after);
           }
           if (Array.isArray(data.customWorks)) {
             for (const w of data.customWorks) {
@@ -3840,6 +5843,7 @@
         }
         applySettingsUI();
         await renderPortrait();
+        await renderBeforeAfter();
         await refreshWorks();
         showToast(`Imported backup (${importedCount} custom works)`);
       } catch {
@@ -4031,10 +6035,46 @@
       toastTimer = setTimeout(() => t.classList.remove('show'), 2700);
     }
 
-    // Boot
-    applySettingsUI();
-    renderPortrait();
-    refreshWorks();
+    const OWNER_MODE_KEY = 'D1G0V_OwnerMode_v1';
+    const ownerModeToggleBtn = document.getElementById('ownerModeToggleBtn');
+
+    function setOwnerMode(enabled, persist = true) {
+      document.body.classList.toggle('visitor-mode', !enabled);
+      if (ownerModeToggleBtn) {
+        ownerModeToggleBtn.textContent = enabled ? 'Exit Studio Mode' : 'Studio';
+        ownerModeToggleBtn.title = enabled ? 'Switch back to public visitor view' : 'Enable studio editing controls';
+      }
+      if (persist) {
+        try { localStorage.setItem(OWNER_MODE_KEY, enabled ? '1' : '0'); } catch {}
+      }
+      renderClientsAndQuotes();
+    }
+
+    if (ownerModeToggleBtn) {
+      ownerModeToggleBtn.addEventListener('click', () => {
+        const currentlyVisitor = document.body.classList.contains('visitor-mode');
+        setOwnerMode(currentlyVisitor, true);
+        showToast(currentlyVisitor ? 'Studio Mode ON — edit controls visible' : 'Visitor Mode ON — clean client view');
+      });
+    }
+
+    // Boot (load published portfolio-data.json first so new visitors see real work)
+    (async function bootStudio() {
+      const params = new URLSearchParams(window.location.search);
+      const urlRequestsStudio = params.get('studio') === '1' || params.get('edit') === '1';
+      let savedOwner = false;
+      try { savedOwner = localStorage.getItem(OWNER_MODE_KEY) === '1'; } catch {}
+      if (urlRequestsStudio) {
+        setOwnerMode(true, true);
+      } else {
+        setOwnerMode(savedOwner, false);
+      }
+      await loadPublishedBundle();
+      applySettingsUI();
+      await renderPortrait();
+      await renderBeforeAfter();
+      await refreshWorks();
+    })();
   </script>
 </body>
 </html>

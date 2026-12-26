@@ -2,7 +2,7 @@
   "entities": {
     "ShopProfile": {
       "title": "ShopProfile",
-      "description": "Shop settings and preferences scoped to the authenticated Google owner.",
+      "description": "Legacy single-owner shop settings scoped to the authenticated Google owner (preserved untouched during Phase 1).",
       "type": "object",
       "properties": {
         "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
@@ -26,12 +26,155 @@
       },
       "required": ["userId", "shopName", "currency", "printMode", "lang", "enableVat", "vatRate", "pin", "sellerMode", "nextId", "createdAt", "updatedAt"]
     },
+    "LegacyBackupSnapshot": {
+      "title": "LegacyBackupSnapshot",
+      "description": "Immutable backup snapshot metadata saved under /users/{userId}/legacyBackups before migrating to Business/Branch collections.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetBusinessId": { "type": "string" },
+        "targetBranchId": { "type": "string" },
+        "shopName": { "type": "string" },
+        "totalRecords": { "type": "integer" },
+        "collectionCounts": { "type": "object" },
+        "schemaVersion": { "type": "integer" },
+        "createdAtStr": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "targetBusinessId", "targetBranchId", "shopName", "totalRecords", "collectionCounts", "schemaVersion", "createdAtStr", "createdAt"]
+    },
+    "BusinessDoc": {
+      "title": "BusinessDoc",
+      "description": "Top-level multi-tenant business record owning branches, members, and Phase 4 WhatsApp links.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "description": "Immutable founding owner Firebase Auth UID." },
+        "memberUids": { "type": "array", "description": "Bounded denormalized UID list (max 50) for fast list rules and queries." },
+        "name": { "type": "string", "description": "Business display name." },
+        "ownerPhone": { "type": "string" },
+        "bankInfo": { "type": "string" },
+        "bridgeUrl": { "type": "string" },
+        "currency": { "type": "string", "enum": ["₦", "$"] },
+        "printMode": { "type": "string", "enum": ["BROWSER", "RAWBT", "BLUETOOTH"] },
+        "lang": { "type": "string", "enum": ["en", "ig", "ha", "yo"] },
+        "enableVat": { "type": "boolean" },
+        "vatRate": { "type": "number" },
+        "nextId": { "type": "integer" },
+        "defaultBranchId": { "type": "string" },
+        "sourceLegacyUserId": { "type": "string", "description": "Optional legacy /users/{uid} migrated into this business." },
+        "migrationStatus": { "type": "string", "enum": ["NATIVE", "PENDING", "VERIFIED"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "memberUids", "name", "currency", "printMode", "lang", "enableVat", "vatRate", "nextId", "defaultBranchId", "migrationStatus", "active", "createdAt", "updatedAt"]
+    },
+    "BusinessMemberDoc": {
+      "title": "BusinessMemberDoc",
+      "description": "Authoritative role-based access control record for a member of a business.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "businessId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "role": { "type": "string", "enum": ["OWNER", "MANAGER", "CASHIER", "AUDITOR"] },
+        "displayName": { "type": "string" },
+        "allBranches": { "type": "boolean" },
+        "branchIds": { "type": "array" },
+        "active": { "type": "boolean" },
+        "invitedBy": { "type": "string" },
+        "inviteCode": { "type": "string", "description": "Optional invite code claimed to join the business." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "businessId", "memberUids", "role", "displayName", "allBranches", "branchIds", "active", "invitedBy", "createdAt", "updatedAt"]
+    },
+    "BusinessInviteDoc": {
+      "title": "BusinessInviteDoc",
+      "description": "High-entropy staff invite code record (no staff email or phone stored) atomically claimed into /businesses/{businessId}/members/{uid}.",
+      "type": "object",
+      "properties": {
+        "inviteCode": { "type": "string" },
+        "businessId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["MANAGER", "CASHIER", "AUDITOR"] },
+        "allBranches": { "type": "boolean" },
+        "branchIds": { "type": "array" },
+        "status": { "type": "string", "enum": ["PENDING", "CLAIMED", "REVOKED"] },
+        "createdBy": { "type": "string" },
+        "claimedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inviteCode", "businessId", "memberUids", "displayName", "role", "allBranches", "branchIds", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "BranchDoc": {
+      "title": "BranchDoc",
+      "description": "Physical store or branch location belonging to a business.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "bankInfo": { "type": "string" },
+        "defaultBranch": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "activeStockTakeId": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "ownerUid", "memberUids", "name", "code", "defaultBranch", "active", "createdAt", "updatedAt"]
+    },
+    "MigrationLogDoc": {
+      "title": "MigrationLogDoc",
+      "description": "Immutable audit record proving legacy /users/{uid} counts matched copied business/branch records.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "sourceLegacyUserId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "sourceCounts": { "type": "object" },
+        "copiedCounts": { "type": "object" },
+        "verified": { "type": "boolean" },
+        "performedBy": { "type": "string" },
+        "createdAtStr": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "branchId", "sourceLegacyUserId", "memberUids", "sourceCounts", "copiedCounts", "verified", "performedBy", "createdAtStr", "createdAt"]
+    },
+    "WhatsappLinkDoc": {
+      "title": "WhatsappLinkDoc",
+      "description": "Phase 4 WhatsApp Business pairing record storing only hashed phone and hashed pairing code.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "phoneHash": { "type": "string" },
+        "displayLabel": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "MANAGER", "CASHIER", "AUDITOR"] },
+        "pairingStatus": { "type": "string", "enum": ["PENDING", "ACTIVE", "REVOKED"] },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "branchId", "memberUids", "phoneHash", "displayLabel", "role", "pairingStatus", "createdBy", "createdAt", "updatedAt"]
+    },
     "SkuRecord": {
       "title": "SkuRecord",
-      "description": "Product or SKU stored in the owner's inventory.",
+      "description": "Product or SKU stored in inventory (legacy or business/branch scoped).",
       "type": "object",
       "properties": {
         "localId": { "type": "integer" },
+        "businessId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "memberUids": { "type": "array" },
         "skuCode": { "type": "string" },
         "barcode": { "type": "string" },
         "name": { "type": "string" },
@@ -51,20 +194,24 @@
         "taxable": { "type": "boolean" },
         "hasEmpty": { "type": "boolean" },
         "trackSerial": { "type": "boolean" },
-        "serials": { "type": "array", "description": "Bounded list of in-stock IMEI/serial numbers." },
+        "serials": { "type": "array" },
         "currentQty": { "type": "integer" },
-        "photoBase64": { "type": "string", "description": "Optional small compressed JPEG thumbnail encoded as Base64." },
-        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
-        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+        "photoBase64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["localId", "skuCode", "name", "category", "unit", "packSize", "costPrice", "sellingPrice", "reorderLevel", "currentQty", "createdAt", "updatedAt"]
     },
     "SaleDoc": {
       "title": "SaleDoc",
-      "description": "Completed POS sale record.",
+      "description": "Immutable completed POS sale record (supports ANDROID, WEB_PWA, WHATSAPP sources).",
       "type": "object",
       "properties": {
         "localId": { "type": "integer" },
+        "businessId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "source": { "type": "string", "enum": ["ANDROID", "WEB_PWA", "WHATSAPP", "MIGRATION"] },
         "ref": { "type": "string" },
         "items": { "type": "array" },
         "subtotal": { "type": "number" },
@@ -79,7 +226,8 @@
         "custId": { "type": "integer" },
         "custName": { "type": "string" },
         "custPhone": { "type": "string" },
-        "cashierName": { "type": "string", "description": "Optional name of staff/cashier who completed the sale." },
+        "cashierName": { "type": "string" },
+        "createdBy": { "type": "string" },
         "createdAtStr": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -92,6 +240,9 @@
       "type": "object",
       "properties": {
         "localId": { "type": "integer" },
+        "businessId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "memberUids": { "type": "array" },
         "name": { "type": "string" },
         "phone": { "type": "string" },
         "totalBought": { "type": "number" },
@@ -111,6 +262,9 @@
       "type": "object",
       "properties": {
         "localId": { "type": "integer" },
+        "businessId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "memberUids": { "type": "array" },
         "name": { "type": "string" },
         "phone": { "type": "string" },
         "balance": { "type": "number" },
@@ -125,9 +279,13 @@
       "type": "object",
       "properties": {
         "localId": { "type": "integer" },
+        "businessId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "memberUids": { "type": "array" },
         "desc": { "type": "string" },
         "amount": { "type": "number" },
         "fromTill": { "type": "boolean" },
+        "createdBy": { "type": "string" },
         "createdAtStr": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -140,10 +298,14 @@
       "type": "object",
       "properties": {
         "localId": { "type": "integer" },
+        "businessId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "memberUids": { "type": "array" },
         "type": { "type": "string", "enum": ["WITHDRAWAL", "DEPOSIT"] },
         "amount": { "type": "number" },
         "fee": { "type": "number" },
         "feeInCash": { "type": "boolean" },
+        "createdBy": { "type": "string" },
         "createdAtStr": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -156,9 +318,13 @@
       "type": "object",
       "properties": {
         "localId": { "type": "integer" },
+        "businessId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "memberUids": { "type": "array" },
         "expected": { "type": "number" },
         "counted": { "type": "number" },
         "diff": { "type": "number" },
+        "createdBy": { "type": "string" },
         "createdAtStr": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -167,14 +333,18 @@
     },
     "StockTakeDoc": {
       "title": "StockTakeDoc",
-      "description": "Physical stock count and reconciliation session.",
+      "description": "Physical stock count and reconciliation session (locked once RECONCILED).",
       "type": "object",
       "properties": {
         "localId": { "type": "integer" },
+        "businessId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "memberUids": { "type": "array" },
         "refCode": { "type": "string" },
         "title": { "type": "string" },
         "scope": { "type": "string" },
         "status": { "type": "string", "enum": ["DRAFT", "COUNTED", "RECONCILED"] },
+        "createdBy": { "type": "string" },
         "createdAtStr": { "type": "string" },
         "items": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -184,10 +354,14 @@
     },
     "LedgerDoc": {
       "title": "LedgerDoc",
-      "description": "Immutable-style audit ledger movement record.",
+      "description": "Append-only stock and financial audit ledger entry (supports ANDROID, WEB_PWA, WHATSAPP, MIGRATION).",
       "type": "object",
       "properties": {
         "localId": { "type": "integer" },
+        "businessId": { "type": "string" },
+        "branchId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "source": { "type": "string", "enum": ["ANDROID", "WEB_PWA", "WHATSAPP", "MIGRATION"] },
         "skuId": { "type": "integer" },
         "skuCode": { "type": "string" },
         "skuName": { "type": "string" },
@@ -200,6 +374,7 @@
         "method": { "type": "string" },
         "ref": { "type": "string" },
         "reason": { "type": "string" },
+        "createdBy": { "type": "string" },
         "createdAtStr": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -210,43 +385,107 @@
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/ShopProfile" },
-      "description": "Owner shop settings and metadata strictly isolated per Google Auth UID."
+      "description": "Legacy single-owner shop profile (preserved untouched during Phase 1)."
+    },
+    "/users/{userId}/legacyBackups/{backupId}": {
+      "schema": { "$ref": "#/entities/LegacyBackupSnapshot" },
+      "description": "Immutable backup snapshot metadata recorded before migrating a legacy user."
     },
     "/users/{userId}/skus/{skuId}": {
       "schema": { "$ref": "#/entities/SkuRecord" },
-      "description": "Inventory products belonging to the authenticated owner."
+      "description": "Legacy inventory products belonging to the authenticated owner."
     },
     "/users/{userId}/sales/{saleId}": {
       "schema": { "$ref": "#/entities/SaleDoc" },
-      "description": "POS sale receipts belonging to the authenticated owner."
+      "description": "Legacy POS sale receipts belonging to the authenticated owner."
     },
     "/users/{userId}/customers/{customerId}": {
       "schema": { "$ref": "#/entities/CustomerDoc" },
-      "description": "Customer debt, advance wallet, and empties records."
+      "description": "Legacy customer debt, advance wallet, and empties records."
     },
     "/users/{userId}/suppliers/{supplierId}": {
       "schema": { "$ref": "#/entities/SupplierDoc" },
-      "description": "Supplier credit balance records."
+      "description": "Legacy supplier credit balance records."
     },
     "/users/{userId}/expenses/{expenseId}": {
       "schema": { "$ref": "#/entities/ExpenseDoc" },
-      "description": "Shop expense records."
+      "description": "Legacy shop expense records."
     },
     "/users/{userId}/cashback/{txId}": {
       "schema": { "$ref": "#/entities/CashbackDoc" },
-      "description": "POS cashback withdrawal/deposit transactions."
+      "description": "Legacy POS cashback withdrawal/deposit transactions."
     },
     "/users/{userId}/dayCloses/{dcId}": {
       "schema": { "$ref": "#/entities/DayCloseDoc" },
-      "description": "End-of-day till cash close history."
+      "description": "Legacy end-of-day till cash close history."
     },
     "/users/{userId}/stockTakes/{stId}": {
       "schema": { "$ref": "#/entities/StockTakeDoc" },
-      "description": "Stock counting and reconciliation sessions."
+      "description": "Legacy stock counting and reconciliation sessions."
     },
     "/users/{userId}/ledger/{entryId}": {
       "schema": { "$ref": "#/entities/LedgerDoc" },
-      "description": "Stock and financial audit ledger entries."
+      "description": "Legacy stock and financial audit ledger entries."
+    },
+    "/businesses/{businessId}": {
+      "schema": { "$ref": "#/entities/BusinessDoc" },
+      "description": "Multi-tenant business root document."
+    },
+    "/businesses/{businessId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/BusinessMemberDoc" },
+      "description": "Authoritative RBAC membership and branch assignment documents."
+    },
+    "/businesses/{businessId}/branches/{branchId}": {
+      "schema": { "$ref": "#/entities/BranchDoc" },
+      "description": "Store branches belonging to a business."
+    },
+    "/businesses/{businessId}/branches/{branchId}/skus/{skuId}": {
+      "schema": { "$ref": "#/entities/SkuRecord" },
+      "description": "Branch-scoped inventory SKUs."
+    },
+    "/businesses/{businessId}/branches/{branchId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/SaleDoc" },
+      "description": "Branch-scoped POS & WhatsApp sales (financial fields immutable; owner-only memberUids access sync allowed)."
+    },
+    "/businesses/{businessId}/branches/{branchId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerDoc" },
+      "description": "Branch-scoped customer profiles, debts, and wallets."
+    },
+    "/businesses/{businessId}/branches/{branchId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/SupplierDoc" },
+      "description": "Branch-scoped supplier accounts."
+    },
+    "/businesses/{businessId}/branches/{branchId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseDoc" },
+      "description": "Branch-scoped expenses (financial fields immutable; owner-only memberUids access sync allowed)."
+    },
+    "/businesses/{businessId}/branches/{branchId}/cashback/{txId}": {
+      "schema": { "$ref": "#/entities/CashbackDoc" },
+      "description": "Branch-scoped POS cashback transactions (financial fields immutable; owner-only memberUids access sync allowed)."
+    },
+    "/businesses/{businessId}/branches/{branchId}/dayCloses/{dcId}": {
+      "schema": { "$ref": "#/entities/DayCloseDoc" },
+      "description": "Branch-scoped end-of-day cash closes (financial fields immutable; owner-only memberUids access sync allowed)."
+    },
+    "/businesses/{businessId}/branches/{branchId}/stockTakes/{stId}": {
+      "schema": { "$ref": "#/entities/StockTakeDoc" },
+      "description": "Branch-scoped stock count sessions (locked when RECONCILED; owner-only memberUids access sync allowed)."
+    },
+    "/businesses/{businessId}/branches/{branchId}/ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/LedgerDoc" },
+      "description": "Branch-scoped audit ledger entries (financial fields immutable; owner-only memberUids access sync allowed)."
+    },
+    "/businesses/{businessId}/migrationLogs/{logId}": {
+      "schema": { "$ref": "#/entities/MigrationLogDoc" },
+      "description": "Tamper-evident migration parity logs."
+    },
+    "/businesses/{businessId}/whatsappLinks/{linkId}": {
+      "schema": { "$ref": "#/entities/WhatsappLinkDoc" },
+      "description": "Phase 4 WhatsApp Business pairing records (hashed identifiers only)."
+    },
+    "/businessInvites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/BusinessInviteDoc" },
+      "description": "High-entropy Phase 3 staff invite codes (no email/phone stored) for atomic business joining."
     }
   }
 }

@@ -2,9 +2,24 @@ package com.example.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.AlertPrefs
+import com.example.data.AlertSettings
 import com.example.data.AndroidHelpers
 import com.example.data.AppLang
 import com.example.data.AppState
+import com.example.data.BranchRecord
+import com.example.data.InventoryAlertEngine
+import com.example.data.InventoryAlertsSnapshot
+import com.example.data.BusinessBackupAndMigration
+import com.example.data.BusinessInviteRecord
+import com.example.data.BusinessMemberRecord
+import com.example.data.BusinessRecord
+import com.example.data.BusinessRole
+import com.example.data.BusinessWorkspaceRepository
+import com.example.data.CreatedWhatsappPairing
+import com.example.data.StaffManagementRepository
+import com.example.data.WhatsappLinkRecord
+import com.example.data.WhatsappLinksRepository
 import com.example.data.CartLine
 import com.example.data.CashSubTab
 import com.example.data.CashbackTx
@@ -15,7 +30,9 @@ import com.example.data.Expense
 import com.example.data.FirestoreRepository
 import com.example.data.FormatUtils
 import com.example.data.LedgerEntry
+import com.example.data.LegacyBackupSnapshot
 import com.example.data.MainTab
+import com.example.data.MigrationReport
 import com.example.data.PaymentMethod
 import com.example.data.PriceTier
 import com.example.data.SaleReceiptData
@@ -27,8 +44,11 @@ import com.example.data.StockTakeSession
 import com.example.data.Supplier
 import com.example.data.VoiceFeedback
 import com.example.data.VoiceParser
+import com.example.data.WorkspaceMode
+import com.example.data.WorkspacePrefs
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -56,6 +76,11 @@ sealed interface ActiveModal {
     data class DebtPay(val kind: String, val partyId: Int) : ActiveModal // cust, supp, wallet
     data class AddParty(val kind: String) : ActiveModal // cust, supp
     data object Settings : ActiveModal
+    data object BusinessMigration : ActiveModal
+    data object StaffManagement : ActiveModal
+    data object JoinBusiness : ActiveModal
+    data object WhatsAppAssistant : ActiveModal
+    data class InventoryAlerts(val initialFilter: String = "ALL") : ActiveModal
     data object VoicePhraseInput : ActiveModal
     data class ConfirmAction(
         val title: String,
@@ -78,6 +103,8 @@ sealed interface UiEvent {
     data class PrintRawBt(val lines: List<com.example.data.ReceiptLine>) : UiEvent
     data class SaveFile(val filename: String, val mimeType: String, val content: String) : UiEvent
     data object TriggerVibration : UiEvent
+    data class EvaluateAlerts(val force: Boolean = false) : UiEvent
+    data class ScheduleAlertReminder(val settings: AlertSettings) : UiEvent
 }
 
 enum class SyncStatus { SYNCED, SYNCING, OFFLINE }
@@ -95,9 +122,40 @@ data class CheckoutDraft(
     val isPushingPos: Boolean = false,
 )
 
+data class WorkspaceUiState(
+    val mode: WorkspaceMode = WorkspaceMode.LEGACY,
+    val business: BusinessRecord? = null,
+    val branches: List<BranchRecord> = emptyList(),
+    val activeBranchId: String = "main",
+    val activeRole: BusinessRole = BusinessRole.OWNER,
+    val members: List<BusinessMemberRecord> = emptyList(),
+    val invites: List<BusinessInviteRecord> = emptyList(),
+    val lastCreatedInvite: BusinessInviteRecord? = null,
+    val isManagingStaff: Boolean = false,
+    val staffError: String? = null,
+    val whatsappLinks: List<WhatsappLinkRecord> = emptyList(),
+    val lastCreatedWhatsappPairing: CreatedWhatsappPairing? = null,
+    val isManagingWhatsapp: Boolean = false,
+    val whatsappError: String? = null,
+    val legacyCounts: Map<String, Long> = emptyMap(),
+    val latestBackup: LegacyBackupSnapshot? = null,
+    val lastReport: MigrationReport? = null,
+    val isCheckingStatus: Boolean = false,
+    val isMigrating: Boolean = false,
+    val isCreatingBranch: Boolean = false,
+    val migrationError: String? = null,
+) {
+    val activeBranch: BranchRecord?
+        get() = branches.firstOrNull { it.branchId == activeBranchId } ?: branches.firstOrNull()
+    val totalLegacyRecords: Long get() = legacyCounts.values.sum()
+    val isVerifiedBusinessReady: Boolean
+        get() = business != null && business.migrationStatus == "VERIFIED"
+}
+
 data class MainUiState(
     val isLoaded: Boolean = false,
     val appState: AppState = AppState(),
+    val workspace: WorkspaceUiState = WorkspaceUiState(),
     val currentTab: MainTab = MainTab.HOME,
     val countSubTab: CountSubTab = CountSubTab.COUNT,
     val cashSubTab: CashSubTab = CashSubTab.TILL,
@@ -119,6 +177,8 @@ data class MainUiState(
     val lastSyncedAt: String = "",
     val userEmail: String = "",
     val userDisplayName: String = "",
+    val alertSettings: AlertSettings = AlertSettings(),
+    val alertsSnapshot: InventoryAlertsSnapshot = InventoryAlertEngine.compute(AppState(), 14),
 )
 
 class StockPulseViewModel(
@@ -126,10 +186,22 @@ class StockPulseViewModel(
     private val currentUserId: String,
     private val userEmail: String = "",
     private val userDisplayName: String = "",
+    private val businessRepo: BusinessWorkspaceRepository? = null,
+    private val migrationHelper: BusinessBackupAndMigration? = null,
+    private val workspacePrefs: WorkspacePrefs? = null,
+    private val staffRepo: StaffManagementRepository? = null,
+    private val whatsappRepo: WhatsappLinksRepository? = null,
+    private val alertPrefs: AlertPrefs? = null,
 ) : ViewModel() {
 
+    private val initialAlertSettings = alertPrefs?.loadSettings() ?: AlertSettings()
     private val _uiState = MutableStateFlow(
-        MainUiState(userEmail = userEmail, userDisplayName = userDisplayName)
+        MainUiState(
+            userEmail = userEmail,
+            userDisplayName = userDisplayName,
+            alertSettings = initialAlertSettings,
+            alertsSnapshot = InventoryAlertEngine.compute(AppState(), initialAlertSettings.slowMovingDays),
+        )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
@@ -138,6 +210,7 @@ class StockPulseViewModel(
 
     private val syncMutex = Mutex()
     private val pendingSyncCount = AtomicInteger(0)
+    private var observerJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -150,26 +223,63 @@ class StockPulseViewModel(
                     )
                 }
             }
+            val saved = workspacePrefs?.load(currentUserId)
+            val discoveredCtx = businessRepo?.discoverBusinessContext(
+                userId = currentUserId,
+                preferredBusinessId = saved?.businessId.orEmpty(),
+            )?.getOrNull()
+
+            if (discoveredCtx != null) {
+                val chosenBranch = discoveredCtx.branches.firstOrNull {
+                    it.branchId == saved?.branchId
+                }?.branchId ?: discoveredCtx.branches.firstOrNull()?.branchId ?: "main"
+                val shouldUseBiz = saved?.mode == WorkspaceMode.BUSINESS &&
+                    discoveredCtx.branches.isNotEmpty()
+                _uiState.update {
+                    it.copy(
+                        workspace = it.workspace.copy(
+                            mode = if (shouldUseBiz) WorkspaceMode.BUSINESS else WorkspaceMode.LEGACY,
+                            business = discoveredCtx.business,
+                            branches = discoveredCtx.branches,
+                            activeBranchId = chosenBranch,
+                            activeRole = BusinessRole.fromRaw(discoveredCtx.member.role),
+                            members = discoveredCtx.members,
+                        )
+                    )
+                }
+                if (shouldUseBiz) {
+                    attachBusinessObserver(discoveredCtx.business.businessId, chosenBranch)
+                } else {
+                    attachLegacyObserver()
+                }
+            } else {
+                attachLegacyObserver()
+            }
+        }
+    }
+
+    private fun attachLegacyObserver() {
+        observerJob?.cancel()
+        _uiState.update { it.copy(syncStatus = SyncStatus.SYNCING, syncError = null) }
+        observerJob = viewModelScope.launch {
             try {
                 repository.observeAppState(currentUserId).collect { loaded ->
                     val timeNow = FormatUtils.nowStr().takeLast(5)
                     if (pendingSyncCount.get() == 0) {
                         _uiState.update {
+                            val snap = InventoryAlertEngine.compute(loaded, it.alertSettings.slowMovingDays)
                             it.copy(
                                 isLoaded = true,
                                 appState = loaded,
+                                alertsSnapshot = snap,
                                 syncError = null,
                                 syncStatus = SyncStatus.SYNCED,
                                 lastSyncedAt = timeNow,
                             )
                         }
+                        _events.tryEmit(UiEvent.EvaluateAlerts(force = false))
                     } else if (!_uiState.value.isLoaded) {
-                        _uiState.update {
-                            it.copy(
-                                isLoaded = true,
-                                syncStatus = SyncStatus.SYNCING,
-                            )
-                        }
+                        _uiState.update { it.copy(isLoaded = true, syncStatus = SyncStatus.SYNCING) }
                     }
                 }
             } catch (e: CancellationException) {
@@ -186,6 +296,666 @@ class StockPulseViewModel(
                     )
                 }
             }
+        }
+    }
+
+    private fun attachBusinessObserver(businessId: String, branchId: String) {
+        val repo = businessRepo ?: run {
+            attachLegacyObserver()
+            return
+        }
+        observerJob?.cancel()
+        _uiState.update { it.copy(syncStatus = SyncStatus.SYNCING, syncError = null) }
+        observerJob = viewModelScope.launch {
+            try {
+                repo.observeBranchAppState(
+                    businessId = businessId,
+                    branchId = branchId,
+                    uid = currentUserId,
+                    localFallback = { _uiState.value.appState },
+                ).collect { loaded ->
+                    val timeNow = FormatUtils.nowStr().takeLast(5)
+                    if (pendingSyncCount.get() == 0) {
+                        _uiState.update {
+                            val snap = InventoryAlertEngine.compute(loaded, it.alertSettings.slowMovingDays)
+                            it.copy(
+                                isLoaded = true,
+                                appState = loaded,
+                                alertsSnapshot = snap,
+                                syncError = null,
+                                syncStatus = SyncStatus.SYNCED,
+                                lastSyncedAt = timeNow,
+                            )
+                        }
+                        _events.tryEmit(UiEvent.EvaluateAlerts(force = false))
+                    } else if (!_uiState.value.isLoaded) {
+                        _uiState.update { it.copy(isLoaded = true, syncStatus = SyncStatus.SYNCING) }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val rootCause = generateSequence<Throwable>(e) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull() ?: e
+                _uiState.update {
+                    it.copy(
+                        isLoaded = true,
+                        syncStatus = SyncStatus.OFFLINE,
+                        syncError = friendlyFirestoreError(rootCause),
+                    )
+                }
+            }
+        }
+    }
+
+    fun openBusinessMigration() {
+        requireOwner("open Backup & Migration") {
+            _uiState.update { it.copy(activeModal = ActiveModal.BusinessMigration) }
+            refreshMigrationStatus()
+        }
+    }
+
+    fun refreshMigrationStatus() {
+        val repo = businessRepo ?: return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(workspace = it.workspace.copy(isCheckingStatus = true, migrationError = null))
+            }
+            val legacyRes = repo.fetchLegacySummary(currentUserId)
+            val bizRes = repo.discoverBusinessContext(
+                userId = currentUserId,
+                preferredBusinessId = _uiState.value.workspace.business?.businessId.orEmpty(),
+            )
+            val errMsg = legacyRes.exceptionOrNull()?.let { friendlyFirestoreError(it) }
+                ?: bizRes.exceptionOrNull()?.let { friendlyFirestoreError(it) }
+            val legacy = legacyRes.getOrNull()
+            val bizCtx = bizRes.getOrNull()
+            _uiState.update { cur ->
+                val curWs = cur.workspace
+                val nextBranchId = if (bizCtx != null && bizCtx.branches.any { it.branchId == curWs.activeBranchId }) {
+                    curWs.activeBranchId
+                } else bizCtx?.branches?.firstOrNull()?.branchId ?: curWs.activeBranchId
+                cur.copy(
+                    workspace = curWs.copy(
+                        isCheckingStatus = false,
+                        legacyCounts = legacy?.counts ?: curWs.legacyCounts,
+                        latestBackup = legacy?.latestBackup ?: curWs.latestBackup,
+                        business = bizCtx?.business ?: curWs.business,
+                        branches = bizCtx?.branches ?: curWs.branches,
+                        members = bizCtx?.members ?: curWs.members,
+                        activeRole = bizCtx?.member?.role?.let { BusinessRole.fromRaw(it) } ?: curWs.activeRole,
+                        activeBranchId = nextBranchId,
+                        migrationError = errMsg,
+                    )
+                )
+            }
+        }
+    }
+
+    fun runCloudBackupOnly() {
+        val helper = migrationHelper ?: return
+        if (_uiState.value.workspace.isMigrating) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(workspace = it.workspace.copy(isMigrating = true, migrationError = null))
+            }
+            helper.recordLegacyBackup(currentUserId)
+                .onSuccess { snapshot ->
+                    _uiState.update {
+                        it.copy(
+                            workspace = it.workspace.copy(
+                                isMigrating = false,
+                                latestBackup = snapshot,
+                                legacyCounts = snapshot.collectionCounts,
+                            )
+                        )
+                    }
+                    emitToast("Cloud backup saved (${snapshot.totalRecords} records)")
+                }
+                .onFailure { err ->
+                    val msg = friendlyFirestoreError(err)
+                    _uiState.update {
+                        it.copy(workspace = it.workspace.copy(isMigrating = false, migrationError = msg))
+                    }
+                    emitToast("Backup failed: $msg")
+                }
+        }
+    }
+
+    fun runBackupAndMigrate(branchName: String = "Main Branch") {
+        val helper = migrationHelper ?: return
+        if (_uiState.value.workspace.isMigrating) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(workspace = it.workspace.copy(isMigrating = true, migrationError = null))
+            }
+            helper.migrateLegacyUserToBusiness(
+                userId = currentUserId,
+                ownerDisplayName = userDisplayName.ifBlank { "Owner" },
+                branchName = branchName.trim().ifBlank { "Main Branch" },
+            ).onSuccess { report ->
+                val bizCtx = businessRepo?.discoverBusinessContext(currentUserId, report.businessId)?.getOrNull()
+                val legacy = businessRepo?.fetchLegacySummary(currentUserId)?.getOrNull()
+                _uiState.update { cur ->
+                    val curWs = cur.workspace
+                    cur.copy(
+                        workspace = curWs.copy(
+                            isMigrating = false,
+                            lastReport = report,
+                            business = bizCtx?.business ?: curWs.business,
+                            branches = bizCtx?.branches ?: curWs.branches,
+                            members = bizCtx?.members ?: curWs.members,
+                            activeBranchId = report.branchId,
+                            activeRole = bizCtx?.member?.role?.let { BusinessRole.fromRaw(it) } ?: BusinessRole.OWNER,
+                            latestBackup = legacy?.latestBackup ?: curWs.latestBackup,
+                            legacyCounts = legacy?.counts ?: report.sourceCounts,
+                            migrationError = if (report.verified) null else "Some collection counts differed. Please retry migration.",
+                        )
+                    )
+                }
+                if (report.verified) emitToast("Backup & migration VERIFIED! Original data untouched.")
+                else emitToast("Migration copied with count mismatch. Check details.")
+            }.onFailure { err ->
+                val msg = friendlyFirestoreError(err)
+                _uiState.update {
+                    it.copy(workspace = it.workspace.copy(isMigrating = false, migrationError = msg))
+                }
+                emitToast("Migration failed: $msg")
+            }
+        }
+    }
+
+    fun switchWorkspaceMode(target: WorkspaceMode) {
+        val ws = _uiState.value.workspace
+        if (target == WorkspaceMode.BUSINESS) {
+            val biz = ws.business
+            if (biz == null || biz.migrationStatus != "VERIFIED") {
+                emitToast("Complete & verify migration before switching to Business Mode.")
+                return
+            }
+            val branchId = ws.activeBranch?.branchId ?: biz.defaultBranchId.ifBlank { "main" }
+            workspacePrefs?.save(currentUserId, WorkspaceMode.BUSINESS, biz.businessId, branchId)
+            _uiState.update {
+                it.copy(
+                    cart = emptyList(),
+                    workspace = it.workspace.copy(mode = WorkspaceMode.BUSINESS, activeBranchId = branchId),
+                )
+            }
+            attachBusinessObserver(biz.businessId, branchId)
+            emitToast("Switched to Business Mode (${ws.activeBranch?.name ?: "Main Branch"})")
+        } else {
+            workspacePrefs?.save(currentUserId, WorkspaceMode.LEGACY, ws.business?.businessId.orEmpty(), ws.activeBranchId)
+            _uiState.update {
+                it.copy(
+                    cart = emptyList(),
+                    workspace = it.workspace.copy(mode = WorkspaceMode.LEGACY),
+                )
+            }
+            attachLegacyObserver()
+            emitToast("Switched back to Legacy Single-Shop Mode")
+        }
+    }
+
+    fun switchBranch(branchId: String) {
+        val ws = _uiState.value.workspace
+        val biz = ws.business ?: return
+        val branch = ws.branches.firstOrNull { it.branchId == branchId } ?: return
+        workspacePrefs?.save(currentUserId, WorkspaceMode.BUSINESS, biz.businessId, branch.branchId)
+        _uiState.update {
+            it.copy(
+                cart = emptyList(),
+                workspace = it.workspace.copy(mode = WorkspaceMode.BUSINESS, activeBranchId = branch.branchId),
+            )
+        }
+        attachBusinessObserver(biz.businessId, branch.branchId)
+        emitToast("Active branch: ${branch.name}")
+    }
+
+    fun createBranch(name: String, code: String, address: String, phone: String) {
+        val repo = businessRepo ?: return
+        val ws = _uiState.value.workspace
+        val biz = ws.business ?: return
+        if (ws.activeRole != BusinessRole.OWNER) {
+            emitToast("Only the business Owner can create branches.")
+            return
+        }
+        if (name.trim().isBlank()) {
+            emitToast("Branch name is required.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(workspace = it.workspace.copy(isCreatingBranch = true, migrationError = null)) }
+            repo.createBranch(
+                businessId = biz.businessId,
+                ownerUid = biz.ownerUid,
+                memberUids = biz.memberUids,
+                name = name,
+                code = code,
+                address = address,
+                phone = phone,
+                bankInfo = biz.bankInfo,
+            ).onSuccess { newBranch ->
+                _uiState.update { cur ->
+                    cur.copy(
+                        workspace = cur.workspace.copy(
+                            isCreatingBranch = false,
+                            branches = cur.workspace.branches + newBranch,
+                        )
+                    )
+                }
+                emitToast("Branch \"${newBranch.name}\" created!")
+            }.onFailure { err ->
+                val msg = friendlyFirestoreError(err)
+                _uiState.update {
+                    it.copy(workspace = it.workspace.copy(isCreatingBranch = false, migrationError = msg))
+                }
+                emitToast("Failed to create branch: $msg")
+            }
+        }
+    }
+
+    // =========================================================
+    // PHASE 3: STAFF ROLES, INVITE CODES & ACCESS SYNC
+    // =========================================================
+    fun isBizOwnerRole(): Boolean {
+        val ws = _uiState.value.workspace
+        return ws.mode != WorkspaceMode.BUSINESS || ws.activeRole == BusinessRole.OWNER
+    }
+
+    fun canManageCatalog(): Boolean {
+        val ws = _uiState.value.workspace
+        return ws.mode != WorkspaceMode.BUSINESS ||
+            ws.activeRole == BusinessRole.OWNER ||
+            ws.activeRole == BusinessRole.MANAGER
+    }
+
+    fun canWriteOps(): Boolean {
+        val ws = _uiState.value.workspace
+        return ws.mode != WorkspaceMode.BUSINESS ||
+            ws.activeRole == BusinessRole.OWNER ||
+            ws.activeRole == BusinessRole.MANAGER ||
+            ws.activeRole == BusinessRole.CASHIER
+    }
+
+    fun isAuditorReadOnly(): Boolean {
+        val ws = _uiState.value.workspace
+        return ws.mode == WorkspaceMode.BUSINESS && ws.activeRole == BusinessRole.AUDITOR
+    }
+
+    fun openStaffManagement() {
+        val ws = _uiState.value.workspace
+        if (ws.business == null) {
+            emitToast("Migrate to Business Mode first to invite staff.")
+            return
+        }
+        _uiState.update {
+            it.copy(
+                activeModal = ActiveModal.StaffManagement,
+                workspace = it.workspace.copy(staffError = null, lastCreatedInvite = null),
+            )
+        }
+        refreshStaffAndInvites()
+    }
+
+    fun openJoinBusiness() {
+        _uiState.update {
+            it.copy(
+                activeModal = ActiveModal.JoinBusiness,
+                workspace = it.workspace.copy(staffError = null),
+            )
+        }
+    }
+
+    fun clearStaffError() {
+        _uiState.update { it.copy(workspace = it.workspace.copy(staffError = null)) }
+    }
+
+    fun refreshStaffAndInvites() {
+        val bRepo = businessRepo ?: return
+        val sRepo = staffRepo ?: return
+        val ws = _uiState.value.workspace
+        val biz = ws.business ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(workspace = it.workspace.copy(isManagingStaff = true, staffError = null)) }
+            val ctxRes = bRepo.discoverBusinessContext(currentUserId, biz.businessId)
+            val invRes = sRepo.fetchInvites(biz.businessId, currentUserId)
+            val ctx = ctxRes.getOrNull()
+            val invites = invRes.getOrNull()
+            val errMsg = ctxRes.exceptionOrNull()?.let { friendlyFirestoreError(it) }
+                ?: invRes.exceptionOrNull()?.let { friendlyFirestoreError(it) }
+            _uiState.update { cur ->
+                val curWs = cur.workspace
+                cur.copy(
+                    workspace = curWs.copy(
+                        isManagingStaff = false,
+                        business = ctx?.business ?: curWs.business,
+                        branches = ctx?.branches ?: curWs.branches,
+                        members = ctx?.members ?: curWs.members,
+                        invites = invites ?: curWs.invites,
+                        activeRole = ctx?.let { BusinessRole.fromRaw(it.member.role) } ?: curWs.activeRole,
+                        staffError = errMsg,
+                    )
+                )
+            }
+        }
+    }
+
+    fun createStaffInvite(
+        displayName: String,
+        role: BusinessRole,
+        allBranches: Boolean,
+        branchIds: List<String>,
+    ) {
+        val sRepo = staffRepo ?: return
+        val ws = _uiState.value.workspace
+        val biz = ws.business ?: return
+        if (ws.activeRole != BusinessRole.OWNER) {
+            emitToast("Only the business Owner can create staff invite codes.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(workspace = it.workspace.copy(isManagingStaff = true, staffError = null)) }
+            sRepo.createInvite(
+                businessId = biz.businessId,
+                memberUids = biz.memberUids,
+                displayName = displayName,
+                role = role,
+                allBranches = allBranches,
+                branchIds = branchIds,
+            ).onSuccess { invite ->
+                _uiState.update { cur ->
+                    cur.copy(
+                        workspace = cur.workspace.copy(
+                            isManagingStaff = false,
+                            lastCreatedInvite = invite,
+                            invites = listOf(invite) + cur.workspace.invites.filterNot { it.inviteCode == invite.inviteCode },
+                        )
+                    )
+                }
+                emitToast("Invite code ${invite.inviteCode} created!")
+            }.onFailure { err ->
+                val msg = err.localizedMessage ?: friendlyFirestoreError(err)
+                _uiState.update { it.copy(workspace = it.workspace.copy(isManagingStaff = false, staffError = msg)) }
+                emitToast(msg)
+            }
+        }
+    }
+
+    fun revokeStaffInvite(inviteCode: String) {
+        val sRepo = staffRepo ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(workspace = it.workspace.copy(isManagingStaff = true, staffError = null)) }
+            sRepo.revokeInvite(inviteCode)
+                .onSuccess {
+                    _uiState.update { cur ->
+                        cur.copy(
+                            workspace = cur.workspace.copy(
+                                isManagingStaff = false,
+                                invites = cur.workspace.invites.map {
+                                    if (it.inviteCode == inviteCode) it.copy(status = "REVOKED") else it
+                                },
+                                lastCreatedInvite = cur.workspace.lastCreatedInvite?.takeUnless { it.inviteCode == inviteCode },
+                            )
+                        )
+                    }
+                    emitToast("Invite code revoked")
+                }
+                .onFailure { err ->
+                    val msg = friendlyFirestoreError(err)
+                    _uiState.update { it.copy(workspace = it.workspace.copy(isManagingStaff = false, staffError = msg)) }
+                    emitToast(msg)
+                }
+        }
+    }
+
+    fun claimStaffInvite(inviteCode: String, displayName: String) {
+        val sRepo = staffRepo ?: return
+        val bRepo = businessRepo ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(workspace = it.workspace.copy(isManagingStaff = true, staffError = null)) }
+            sRepo.claimInvite(inviteCode, displayName)
+                .onSuccess { claimed ->
+                    val ctx = bRepo.discoverBusinessContext(currentUserId, claimed.businessId).getOrNull()
+                    if (ctx != null && ctx.branches.isNotEmpty()) {
+                        val targetBranch = ctx.branches.firstOrNull {
+                            it.branchId in claimed.branchIds
+                        }?.branchId ?: ctx.branches.first().branchId
+                        workspacePrefs?.save(currentUserId, WorkspaceMode.BUSINESS, ctx.business.businessId, targetBranch)
+                        _uiState.update { cur ->
+                            cur.copy(
+                                activeModal = null,
+                                cart = emptyList(),
+                                workspace = cur.workspace.copy(
+                                    mode = WorkspaceMode.BUSINESS,
+                                    business = ctx.business,
+                                    branches = ctx.branches,
+                                    members = ctx.members,
+                                    activeBranchId = targetBranch,
+                                    activeRole = BusinessRole.fromRaw(ctx.member.role),
+                                    isManagingStaff = false,
+                                    staffError = null,
+                                ),
+                            )
+                        }
+                        attachBusinessObserver(ctx.business.businessId, targetBranch)
+                        emitToast("Joined ${ctx.business.name} as ${claimed.role.name}!")
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                activeModal = null,
+                                workspace = it.workspace.copy(isManagingStaff = false, staffError = null),
+                            )
+                        }
+                        emitToast("Invite claimed! Ask the owner to tap Sync Branch Access so your branch records appear.")
+                    }
+                }
+                .onFailure { err ->
+                    val msg = err.localizedMessage ?: friendlyFirestoreError(err)
+                    _uiState.update { it.copy(workspace = it.workspace.copy(isManagingStaff = false, staffError = msg)) }
+                    emitToast(msg)
+                }
+        }
+    }
+
+    fun updateStaffMember(
+        memberUid: String,
+        role: BusinessRole,
+        displayName: String,
+        allBranches: Boolean,
+        branchIds: List<String>,
+        active: Boolean,
+    ) {
+        val sRepo = staffRepo ?: return
+        val ws = _uiState.value.workspace
+        val biz = ws.business ?: return
+        if (ws.activeRole != BusinessRole.OWNER) {
+            emitToast("Only the business Owner can update staff roles.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(workspace = it.workspace.copy(isManagingStaff = true, staffError = null)) }
+            sRepo.updateMemberAccess(
+                businessId = biz.businessId,
+                ownerUid = biz.ownerUid,
+                memberUid = memberUid,
+                role = role,
+                displayName = displayName,
+                allBranches = allBranches,
+                branchIds = branchIds,
+                active = active,
+            ).onSuccess {
+                val synced = sRepo.syncBusinessMemberUids(biz.businessId, biz.ownerUid)
+                refreshStaffAndInvites()
+                if (synced.isSuccess) {
+                    emitToast("Staff access updated & synced!")
+                } else {
+                    emitToast("Role updated. Tap Sync Branch Access to finish syncing records.")
+                }
+            }.onFailure { err ->
+                val msg = err.localizedMessage ?: friendlyFirestoreError(err)
+                _uiState.update { it.copy(workspace = it.workspace.copy(isManagingStaff = false, staffError = msg)) }
+                emitToast(msg)
+            }
+        }
+    }
+
+    fun syncStaffAccess() {
+        val sRepo = staffRepo ?: return
+        val ws = _uiState.value.workspace
+        val biz = ws.business ?: return
+        if (ws.activeRole != BusinessRole.OWNER) {
+            emitToast("Only the business Owner can sync branch access.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(workspace = it.workspace.copy(isManagingStaff = true, staffError = null)) }
+            sRepo.syncBusinessMemberUids(biz.businessId, biz.ownerUid)
+                .onSuccess { count ->
+                    refreshStaffAndInvites()
+                    emitToast("Access synced across $count record(s)!")
+                }
+                .onFailure { err ->
+                    val msg = err.localizedMessage ?: friendlyFirestoreError(err)
+                    _uiState.update { it.copy(workspace = it.workspace.copy(isManagingStaff = false, staffError = msg)) }
+                    emitToast(msg)
+                }
+        }
+    }
+
+    // =========================================================
+    // PHASE 4: WHATSAPP BUSINESS ASSISTANT PAIRING
+    // =========================================================
+    fun openWhatsappAssistant() {
+        if (_uiState.value.workspace.business == null) {
+            emitToast("Migrate to Business Mode first to link WhatsApp.")
+            return
+        }
+        _uiState.update {
+            it.copy(
+                activeModal = ActiveModal.WhatsAppAssistant,
+                workspace = it.workspace.copy(whatsappError = null, lastCreatedWhatsappPairing = null),
+            )
+        }
+        refreshWhatsappLinks()
+    }
+
+    fun clearWhatsappError() {
+        _uiState.update { it.copy(workspace = it.workspace.copy(whatsappError = null)) }
+    }
+
+    fun refreshWhatsappLinks() {
+        val repo = whatsappRepo ?: return
+        val biz = _uiState.value.workspace.business ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(workspace = it.workspace.copy(isManagingWhatsapp = true, whatsappError = null)) }
+            repo.fetchLinks(biz.businessId, currentUserId)
+                .onSuccess { links ->
+                    _uiState.update {
+                        it.copy(
+                            workspace = it.workspace.copy(
+                                isManagingWhatsapp = false,
+                                whatsappLinks = links,
+                                whatsappError = null,
+                            )
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    val msg = friendlyFirestoreError(err)
+                    _uiState.update {
+                        it.copy(workspace = it.workspace.copy(isManagingWhatsapp = false, whatsappError = msg))
+                    }
+                }
+        }
+    }
+
+    fun createWhatsappPairing(displayLabel: String, branchId: String, role: BusinessRole) {
+        val repo = whatsappRepo ?: return
+        val ws = _uiState.value.workspace
+        val biz = ws.business ?: return
+        if (!canManageCatalog()) {
+            emitToast("Only Owners and Managers can pair WhatsApp lines.")
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(workspace = it.workspace.copy(isManagingWhatsapp = true, whatsappError = null)) }
+            repo.createPendingLink(
+                businessId = biz.businessId,
+                branchId = branchId,
+                memberUids = biz.memberUids,
+                displayLabel = displayLabel,
+                role = role,
+            ).onSuccess { pairing ->
+                _uiState.update { cur ->
+                    cur.copy(
+                        workspace = cur.workspace.copy(
+                            isManagingWhatsapp = false,
+                            lastCreatedWhatsappPairing = pairing,
+                            whatsappLinks = listOf(pairing.link) + cur.workspace.whatsappLinks,
+                        )
+                    )
+                }
+                emitToast("Pairing code ready: PAIR ${pairing.pairingCode}")
+            }.onFailure { err ->
+                val msg = err.localizedMessage ?: friendlyFirestoreError(err)
+                _uiState.update { it.copy(workspace = it.workspace.copy(isManagingWhatsapp = false, whatsappError = msg)) }
+                emitToast(msg)
+            }
+        }
+    }
+
+    fun revokeWhatsappLink(linkId: String) {
+        val repo = whatsappRepo ?: return
+        val biz = _uiState.value.workspace.business ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(workspace = it.workspace.copy(isManagingWhatsapp = true, whatsappError = null)) }
+            repo.revokeLink(biz.businessId, linkId)
+                .onSuccess {
+                    _uiState.update { cur ->
+                        cur.copy(
+                            workspace = cur.workspace.copy(
+                                isManagingWhatsapp = false,
+                                whatsappLinks = cur.workspace.whatsappLinks.map {
+                                    if (it.linkId == linkId) it.copy(pairingStatus = "REVOKED") else it
+                                },
+                                lastCreatedWhatsappPairing = cur.workspace.lastCreatedWhatsappPairing
+                                    ?.takeUnless { it.link.linkId == linkId },
+                            )
+                        )
+                    }
+                    emitToast("WhatsApp line disconnected")
+                }
+                .onFailure { err ->
+                    val msg = friendlyFirestoreError(err)
+                    _uiState.update { it.copy(workspace = it.workspace.copy(isManagingWhatsapp = false, whatsappError = msg)) }
+                    emitToast(msg)
+                }
+        }
+    }
+
+    fun deleteWhatsappLink(linkId: String) {
+        val repo = whatsappRepo ?: return
+        val biz = _uiState.value.workspace.business ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(workspace = it.workspace.copy(isManagingWhatsapp = true, whatsappError = null)) }
+            repo.deleteLink(biz.businessId, linkId)
+                .onSuccess {
+                    _uiState.update { cur ->
+                        cur.copy(
+                            workspace = cur.workspace.copy(
+                                isManagingWhatsapp = false,
+                                whatsappLinks = cur.workspace.whatsappLinks.filterNot { it.linkId == linkId },
+                            )
+                        )
+                    }
+                    emitToast("Removed revoked link")
+                }
+                .onFailure { err ->
+                    val msg = friendlyFirestoreError(err)
+                    _uiState.update { it.copy(workspace = it.workspace.copy(isManagingWhatsapp = false, whatsappError = msg)) }
+                    emitToast(msg)
+                }
         }
     }
 
@@ -216,8 +986,10 @@ class StockPulseViewModel(
             prevState = current.appState
             val updated = transform(current.appState)
             nextState = updated
-            current.copy(appState = updated, syncStatus = SyncStatus.SYNCING)
+            val snap = InventoryAlertEngine.compute(updated, current.alertSettings.slowMovingDays)
+            current.copy(appState = updated, alertsSnapshot = snap, syncStatus = SyncStatus.SYNCING)
         }
+        _events.tryEmit(UiEvent.EvaluateAlerts(force = false))
         val oldSnap = prevState ?: return
         val newSnap = nextState ?: return
         if (oldSnap == newSnap) {
@@ -230,7 +1002,22 @@ class StockPulseViewModel(
         viewModelScope.launch {
             try {
                 syncMutex.withLock {
-                    repository.syncDelta(currentUserId, oldSnap, newSnap)
+                    val ws = _uiState.value.workspace
+                    val biz = ws.business
+                    val syncResult = if (ws.mode == WorkspaceMode.BUSINESS && biz != null && businessRepo != null) {
+                        businessRepo.syncBranchDelta(
+                            businessId = biz.businessId,
+                            branchId = ws.activeBranchId,
+                            uid = currentUserId,
+                            memberUids = biz.memberUids,
+                            role = ws.activeRole,
+                            oldState = oldSnap,
+                            newState = newSnap,
+                        )
+                    } else {
+                        repository.syncDelta(currentUserId, oldSnap, newSnap)
+                    }
+                    syncResult
                         .onSuccess {
                             val timeNow = FormatUtils.nowStr().takeLast(5)
                             _uiState.update {
@@ -261,6 +1048,10 @@ class StockPulseViewModel(
     }
 
     private fun replaceAll(nextState: AppState, successMessage: String) {
+        if (_uiState.value.workspace.mode == WorkspaceMode.BUSINESS) {
+            emitToast("Protected in Business Mode: audit logs cannot be wiped. Switch to Legacy Mode to restore a v1 JSON backup.")
+            return
+        }
         _uiState.update { it.copy(appState = nextState, activeModal = null, syncStatus = SyncStatus.SYNCING) }
         pendingSyncCount.incrementAndGet()
         viewModelScope.launch {
@@ -295,6 +1086,10 @@ class StockPulseViewModel(
     private fun emitToast(msg: String) {
         _uiState.update { it.copy(toastMessage = msg) }
         _events.tryEmit(UiEvent.Toast(msg))
+    }
+
+    fun showToast(msg: String) {
+        emitToast(msg)
     }
 
     fun clearToast() {
@@ -788,6 +1583,10 @@ class StockPulseViewModel(
     }
 
     fun completeSale() {
+        if (!canWriteOps()) {
+            emitToast("Read-only Auditor access cannot record sales.")
+            return
+        }
         val ui = _uiState.value
         val cart = ui.cart
         if (cart.isEmpty()) return
@@ -1020,12 +1819,17 @@ class StockPulseViewModel(
     fun setSkuAlertFilter(al: String) { _uiState.update { it.copy(skuAlertFilter = al) } }
 
     fun requestEditSku(skuId: Int) {
+        if (!canManageCatalog()) {
+            emitToast("Only Owners and Managers can edit products and prices.")
+            return
+        }
         requireOwner("edit product") {
             _uiState.update { it.copy(activeModal = ActiveModal.SkuForm(skuId = skuId)) }
         }
     }
 
     fun saveSku(editId: Int?, skuData: SkuItem, openingQty: Int, editedQty: Int? = null): String? {
+        if (!canManageCatalog()) return "Only Owners and Managers can save products or prices."
         val st0 = _uiState.value.appState
         val code = skuData.skuCode.trim().uppercase()
         val barcode = skuData.barcode.trim()
@@ -1116,6 +1920,7 @@ class StockPulseViewModel(
         note: String,
         applyInflationPrice: Double? = null,
     ): String? {
+        if (!canManageCatalog()) return "Only Owners and Managers can restock or adjust inventory."
         val st0 = _uiState.value.appState
         val sku = st0.skus.firstOrNull { it.id == skuId } ?: return "Product not found"
         if (rawQty <= 0) return "Quantity must be at least 1"
@@ -1168,6 +1973,10 @@ class StockPulseViewModel(
     }
 
     fun importBulkCsv(rawText: String) {
+        if (!canManageCatalog()) {
+            emitToast("Only Owners and Managers can import products.")
+            return
+        }
         var added = 0
         commit { st0 ->
             var st = st0
@@ -1200,7 +2009,47 @@ class StockPulseViewModel(
         emitToast("Imported $added product(s)")
     }
 
-    fun promoDiscount(skuId: Int) {
+    fun openInventoryAlerts(filter: String = "ALL") {
+        _uiState.update {
+            val snap = InventoryAlertEngine.compute(it.appState, it.alertSettings.slowMovingDays)
+            it.copy(
+                alertsSnapshot = snap,
+                activeModal = ActiveModal.InventoryAlerts(initialFilter = filter),
+            )
+        }
+    }
+
+    fun updateAlertSettings(settings: AlertSettings) {
+        alertPrefs?.saveSettings(settings)
+        _uiState.update {
+            val snap = InventoryAlertEngine.compute(it.appState, settings.slowMovingDays)
+            it.copy(alertSettings = settings, alertsSnapshot = snap)
+        }
+        _events.tryEmit(UiEvent.ScheduleAlertReminder(settings))
+        _events.tryEmit(UiEvent.EvaluateAlerts(force = false))
+    }
+
+    fun requestSendAlertsNow() {
+        _events.tryEmit(UiEvent.EvaluateAlerts(force = true))
+    }
+
+    fun shareAlertsWhatsApp() {
+        val st = _uiState.value.appState
+        val snap = _uiState.value.alertsSnapshot
+        val msg = InventoryAlertEngine.buildWhatsAppDigest(
+            shopName = st.shopName,
+            currency = st.currency,
+            sellerMode = st.sellerMode,
+            snapshot = snap,
+        )
+        _events.tryEmit(UiEvent.OpenUrl(FormatUtils.encodeWaUrl(st.ownerPhone, msg)))
+    }
+
+    fun promoDiscount(skuId: Int, keepAlertsOpen: Boolean = false) {
+        if (!canManageCatalog()) {
+            emitToast("Only Owners and Managers can discount products.")
+            return
+        }
         requireOwner("discount dead stock") {
             val sku = _uiState.value.appState.skus.firstOrNull { it.id == skuId } ?: return@requireOwner
             val discounted = max(sku.costPrice, floor((sku.sellingPrice * 0.9) / 10.0) * 10.0)
@@ -1208,7 +2057,11 @@ class StockPulseViewModel(
                 st.copy(skus = st.skus.map { if (it.id == skuId) it.copy(sellingPrice = discounted) else it })
             }
             emitToast("${sku.name} discounted to ${FormatUtils.money(discounted, _uiState.value.appState.currency)}")
-            _uiState.update { it.copy(activeModal = ActiveModal.MarketRun) }
+            _uiState.update {
+                it.copy(
+                    activeModal = if (keepAlertsOpen) ActiveModal.InventoryAlerts("SLOW") else ActiveModal.MarketRun
+                )
+            }
         }
     }
 
@@ -1243,6 +2096,10 @@ class StockPulseViewModel(
     }
 
     fun openNewStockTake() {
+        if (!canManageCatalog()) {
+            emitToast("Only Owners and Managers can start stock takes.")
+            return
+        }
         if (_uiState.value.appState.skus.isEmpty()) {
             emitToast("Add products first")
             return
@@ -1363,6 +2220,10 @@ class StockPulseViewModel(
     }
 
     fun requestApproveReconciliation(stId: Int) {
+        if (!canManageCatalog()) {
+            emitToast("Only Owners and Managers can approve stock reconciliations.")
+            return
+        }
         requireOwner("approve reconciliation") {
             _uiState.update {
                 it.copy(
@@ -1437,6 +2298,10 @@ class StockPulseViewModel(
     }
 
     fun closeTill(expected: Double, countedRaw: String) {
+        if (!canManageCatalog()) {
+            emitToast("Only Owners and Managers can close the till.")
+            return
+        }
         val counted = countedRaw.toDoubleOrNull()
         if (counted == null) {
             emitToast("Enter counted physical cash")
@@ -1457,6 +2322,10 @@ class StockPulseViewModel(
     }
 
     fun addCashback(type: String, amountRaw: String, feeRaw: String, feeInCash: Boolean) {
+        if (!canWriteOps()) {
+            emitToast("Read-only Auditor access cannot log cashback.")
+            return
+        }
         val amt = amountRaw.toDoubleOrNull() ?: 0.0
         if (amt < 100.0) {
             emitToast("Enter amount (min 100)")
@@ -1475,6 +2344,10 @@ class StockPulseViewModel(
     }
 
     fun addExpense(desc: String, amountRaw: String, fromTill: Boolean) {
+        if (!canWriteOps()) {
+            emitToast("Read-only Auditor access cannot record expenses.")
+            return
+        }
         val amt = amountRaw.toDoubleOrNull() ?: 0.0
         if (desc.trim().isEmpty() || amt <= 0.0) {
             emitToast("Enter description and valid amount")
@@ -1492,6 +2365,14 @@ class StockPulseViewModel(
     }
 
     fun saveParty(kind: String, name: String, phone: String) {
+        if (kind == "supp" && !canManageCatalog()) {
+            emitToast("Only Owners and Managers can add suppliers.")
+            return
+        }
+        if (!canWriteOps()) {
+            emitToast("Read-only Auditor access cannot add customers or suppliers.")
+            return
+        }
         if (name.trim().isEmpty()) {
             emitToast("Name is required")
             return
@@ -1509,6 +2390,10 @@ class StockPulseViewModel(
     }
 
     fun returnCustomerEmpty(custId: Int, qtyReturned: Int) {
+        if (!canWriteOps()) {
+            emitToast("Read-only Auditor access cannot update empties.")
+            return
+        }
         if (qtyReturned <= 0) return
         commit { st ->
             st.copy(
@@ -1528,6 +2413,14 @@ class StockPulseViewModel(
         method: String,
         layawayNote: String,
     ) {
+        if (kind == "supp" && !canManageCatalog()) {
+            emitToast("Only Owners and Managers can record supplier payments.")
+            return
+        }
+        if (!canWriteOps()) {
+            emitToast("Read-only Auditor access cannot record payments.")
+            return
+        }
         val rawAmt = amountRaw.toDoubleOrNull() ?: 0.0
         if (rawAmt <= 0.0) {
             emitToast("Enter a valid amount")
@@ -1603,6 +2496,7 @@ class StockPulseViewModel(
         pin: String,
         staffNamesRaw: String = "",
     ): String? {
+        if (!isBizOwnerRole()) return "Only the business Owner can change global business settings."
         if (!pin.matches(Regex("^\\d{4}$"))) return "4-digit PIN required."
         val staffList = staffNamesRaw
             .split(",")

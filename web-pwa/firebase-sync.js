@@ -16,6 +16,9 @@ import {
   doc,
   collection,
   getDoc,
+  getDocs,
+  query,
+  where,
   setDoc,
   updateDoc,
   writeBatch,
@@ -777,5 +780,540 @@ export class FirebaseSyncClient {
       for (const fn of ops.slice(i, i + MAX_BATCH_OPS)) fn(batch);
       await batch.commit();
     }
+  }
+
+  // ---- Phase 2 Multi-Tenant Business & Branch Support ----
+
+  async discoverBusinessContext(userId, preferredBusinessId = '') {
+    if (!this.db || !userId) return null;
+    const bizQuery = query(
+      collection(this.db, 'businesses'),
+      where('memberUids', 'array-contains', userId)
+    );
+    const bizSnap = await getDocs(bizQuery);
+    const businesses = bizSnap.docs.map((d) => ({ businessId: d.id, ...d.data() }));
+    if (!businesses.length) return null;
+
+    const targetBiz =
+      businesses.find((b) => preferredBusinessId && b.businessId === preferredBusinessId) ||
+      businesses.find((b) => b.businessId === `biz_${String(userId).slice(0, 100)}`) ||
+      businesses[0];
+
+    const memSnap = await getDoc(doc(this.db, 'businesses', targetBiz.businessId, 'members', userId));
+    if (!memSnap.exists()) return null;
+    const member = { uid: memSnap.id, ...memSnap.data() };
+
+    const brQuery = query(
+      collection(this.db, 'businesses', targetBiz.businessId, 'branches'),
+      where('memberUids', 'array-contains', userId)
+    );
+    const brSnap = await getDocs(brQuery);
+    const allBranches = brSnap.docs
+      .map((d) => ({ branchId: d.id, ...d.data() }))
+      .sort((a, b) => Number(Boolean(b.defaultBranch)) - Number(Boolean(a.defaultBranch)) || String(a.name).localeCompare(String(b.name)));
+
+    const branches = member.allBranches
+      ? allBranches
+      : allBranches.filter((br) => Array.isArray(member.branchIds) && member.branchIds.includes(br.branchId));
+
+    const memQuery = query(
+      collection(this.db, 'businesses', targetBiz.businessId, 'members'),
+      where('memberUids', 'array-contains', userId)
+    );
+    const memListSnap = await getDocs(memQuery);
+    const members = memListSnap.docs
+      .map((d) => ({ uid: d.id, ...d.data() }))
+      .sort((a, b) => String(a.role).localeCompare(String(b.role)));
+
+    return { business: targetBiz, member, branches, members };
+  }
+
+  subscribeBusinessState(businessId, branchId, userId, getLocalMeta, onState, onError) {
+    this.stopListeners();
+    const parts = {
+      biz: null,
+      branch: null,
+      skus: [],
+      sales: [],
+      customers: [],
+      suppliers: [],
+      expenses: [],
+      cashback: [],
+      dayCloses: [],
+      stockTakes: [],
+      ledger: [],
+    };
+    const seen = new Set();
+
+    const emit = (key) => {
+      seen.add(key);
+      const local = getLocalMeta ? getLocalMeta() : {};
+      const biz = parts.biz || {};
+      const br = parts.branch || {};
+      const maxId = Math.max(
+        0,
+        ...parts.skus.map((x) => x.id),
+        ...parts.sales.map((x) => x.id),
+        ...parts.customers.map((x) => x.id),
+        ...parts.suppliers.map((x) => x.id),
+        ...parts.expenses.map((x) => x.id),
+        ...parts.cashback.map((x) => x.id),
+        ...parts.dayCloses.map((x) => x.id),
+        ...parts.stockTakes.map((x) => x.id),
+        ...parts.ledger.map((x) => x.id)
+      );
+      onState({
+        ...emptyAppState(),
+        shopName: biz.name || local.shopName || 'StockPulse NG Store',
+        ownerPhone: biz.ownerPhone || '',
+        bankInfo: br.bankInfo || biz.bankInfo || '',
+        bridgeUrl: biz.bridgeUrl || '',
+        currency: safeCurrency(biz.currency),
+        printMode: safePrint(biz.printMode),
+        lang: safeLang(biz.lang),
+        enableVat: Boolean(biz.enableVat),
+        vatRate: Number.isFinite(Number(biz.vatRate)) ? Number(biz.vatRate) : 7.5,
+        pin: safePin(local.pin || '1234'),
+        sellerMode: Boolean(local.sellerMode),
+        staffNames: Array.isArray(local.staffNames) ? local.staffNames : [],
+        activeCashier: local.activeCashier || '',
+        activeStockTakeId: br.activeStockTakeId != null ? Number(br.activeStockTakeId) : null,
+        nextId: Math.max(Number(biz.nextId) || 1, maxId + 1, 1),
+        skus: parts.skus,
+        sales: parts.sales,
+        customers: parts.customers,
+        suppliers: parts.suppliers,
+        expenses: parts.expenses,
+        cashback: parts.cashback,
+        dayCloses: parts.dayCloses,
+        stockTakes: parts.stockTakes,
+        ledger: parts.ledger,
+      }, seen.size >= 11);
+    };
+
+    const bizRef = doc(this.db, 'businesses', businessId);
+    const brRef = doc(this.db, 'businesses', businessId, 'branches', branchId);
+    this.unsubs.push(onSnapshot(bizRef, (snap) => {
+      parts.biz = snap.exists() ? snap.data() : null;
+      emit('biz');
+    }, onError));
+    this.unsubs.push(onSnapshot(brRef, (snap) => {
+      parts.branch = snap.exists() ? snap.data() : null;
+      emit('branch');
+    }, onError));
+
+    const bindCol = (name, reader, sorter) => {
+      const q = query(
+        collection(this.db, 'businesses', businessId, 'branches', branchId, name),
+        where('memberUids', 'array-contains', userId)
+      );
+      this.unsubs.push(onSnapshot(q, (qs) => {
+        const list = qs.docs.map(reader).filter(Boolean);
+        list.sort(sorter);
+        parts[name] = list;
+        emit(name);
+      }, onError));
+    };
+
+    bindCol('skus', readSku, (a, b) => a.id - b.id);
+    bindCol('sales', readSale, (a, b) => b.id - a.id);
+    bindCol('customers', readCustomer, (a, b) => a.id - b.id);
+    bindCol('suppliers', readSupplier, (a, b) => a.id - b.id);
+    bindCol('expenses', readExpense, (a, b) => b.id - a.id);
+    bindCol('cashback', readCashback, (a, b) => b.id - a.id);
+    bindCol('dayCloses', readDayClose, (a, b) => b.id - a.id);
+    bindCol('stockTakes', readStockTake, (a, b) => b.id - a.id);
+    bindCol('ledger', readLedger, (a, b) => b.id - a.id);
+  }
+
+  async syncBusinessDelta(businessId, branchId, userId, memberUids, role, oldState, newState) {
+    if (!this.auth?.currentUser || this.auth.currentUser.uid !== userId) {
+      throw new Error('Please sign in with Google to sync changes.');
+    }
+    const scopeUids = Array.from(new Set([...(memberUids || []), userId])).slice(0, 50);
+    const canManage = role === 'OWNER' || role === 'MANAGER';
+    const canOps = canManage || role === 'CASHIER';
+    const scoped = (obj, opts = {}) => ({
+      ...obj,
+      businessId,
+      branchId,
+      memberUids: scopeUids,
+      ...(opts.tagSource ? { source: 'WEB_PWA' } : {}),
+      ...(opts.tagCreator ? { createdBy: userId } : {}),
+    });
+
+    const ops = [];
+    const bizRef = doc(this.db, 'businesses', businessId);
+    const brRef = doc(this.db, 'businesses', businessId, 'branches', branchId);
+
+    const bizChanged =
+      oldState.shopName !== newState.shopName ||
+      oldState.ownerPhone !== newState.ownerPhone ||
+      oldState.bankInfo !== newState.bankInfo ||
+      oldState.bridgeUrl !== newState.bridgeUrl ||
+      oldState.currency !== newState.currency ||
+      oldState.printMode !== newState.printMode ||
+      oldState.lang !== newState.lang ||
+      Boolean(oldState.enableVat) !== Boolean(newState.enableVat) ||
+      Number(oldState.vatRate) !== Number(newState.vatRate) ||
+      Number(oldState.nextId) !== Number(newState.nextId);
+
+    if (role === 'OWNER' && bizChanged) {
+      ops.push((b) => b.update(bizRef, {
+        name: safeStr((newState.shopName || '').trim() || 'StockPulse NG Store', 120),
+        ownerPhone: safeStr(newState.ownerPhone, 40),
+        bankInfo: safeStr(newState.bankInfo, 200),
+        bridgeUrl: safeStr(newState.bridgeUrl, 300),
+        currency: safeCurrency(newState.currency),
+        printMode: safePrint(newState.printMode),
+        lang: safeLang(newState.lang),
+        enableVat: Boolean(newState.enableVat),
+        vatRate: Math.max(0, Math.min(50, safeNum(newState.vatRate, 0))),
+        nextId: safeInt(newState.nextId, 1),
+        updatedAt: serverTimestamp(),
+      }));
+    }
+
+    if (canManage && (oldState.activeStockTakeId ?? null) !== (newState.activeStockTakeId ?? null)) {
+      ops.push((b) => b.update(brRef, {
+        activeStockTakeId: newState.activeStockTakeId == null ? null : safeInt(newState.activeStockTakeId, 1),
+        updatedAt: serverTimestamp(),
+      }));
+    }
+
+    // SKUs (Cashiers may only update currentQty & serials)
+    const oldSkus = new Map((oldState.skus || []).map((x) => [x.id, x]));
+    for (const item of newState.skus || []) {
+      const ref = doc(this.db, 'businesses', businessId, 'branches', branchId, 'skus', String(item.id));
+      const prev = oldSkus.get(item.id);
+      if (!prev && canManage) {
+        ops.push((b) => b.set(ref, scoped(skuCreateMap(item))));
+      } else if (prev && JSON.stringify(prev) !== JSON.stringify(item)) {
+        if (canManage) {
+          ops.push((b) => b.update(ref, scoped(skuMutableMap(item))));
+        } else if (canOps && (prev.currentQty !== item.currentQty || JSON.stringify(prev.serials) !== JSON.stringify(item.serials))) {
+          ops.push((b) => b.update(ref, {
+            currentQty: safeInt(item.currentQty, 0),
+            serials: Array.isArray(item.serials) ? item.serials.map((x) => String(x)).slice(0, 500) : [],
+            updatedAt: serverTimestamp(),
+          }));
+        }
+      }
+    }
+
+    const syncMutable = (colName, oldArr, newArr, createFn, updateFn, allowed, canUpd = () => true, tagCreator = false) => {
+      if (!allowed) return;
+      const oldMap = new Map((oldArr || []).map((x) => [x.id, x]));
+      for (const item of newArr || []) {
+        const ref = doc(this.db, 'businesses', businessId, 'branches', branchId, colName, String(item.id));
+        const prev = oldMap.get(item.id);
+        if (!prev) ops.push((b) => b.set(ref, scoped(createFn(item), { tagCreator })));
+        else if (JSON.stringify(prev) !== JSON.stringify(item) && canUpd(prev, item)) {
+          ops.push((b) => b.update(ref, scoped(updateFn(item))));
+        }
+      }
+    };
+
+    syncMutable('customers', oldState.customers, newState.customers, customerCreateMap, customerMutableMap, canOps);
+    syncMutable('suppliers', oldState.suppliers, newState.suppliers, supplierCreateMap, supplierMutableMap, canManage);
+    syncMutable('stockTakes', oldState.stockTakes, newState.stockTakes, stockTakeCreateMap, stockTakeUpdateMap, canManage, (prev) => prev.status !== 'RECONCILED', true);
+
+    const syncImmutable = (colName, oldArr, newArr, createFn, allowed, guard = () => true, tagSource = false) => {
+      if (!allowed) return;
+      const oldIds = new Set((oldArr || []).map((x) => x.id));
+      for (const item of newArr || []) {
+        if (!oldIds.has(item.id) && guard(item)) {
+          const ref = doc(this.db, 'businesses', businessId, 'branches', branchId, colName, String(item.id));
+          ops.push((b) => b.set(ref, scoped(createFn(item), { tagSource, tagCreator: true })));
+        }
+      }
+    };
+
+    syncImmutable('sales', oldState.sales, newState.sales, saleCreateMap, canOps, (s) => (s.items || []).length > 0, true);
+    syncImmutable('expenses', oldState.expenses, newState.expenses, expenseCreateMap, canOps);
+    syncImmutable('cashback', oldState.cashback, newState.cashback, cashbackCreateMap, canOps);
+    syncImmutable('dayCloses', oldState.dayCloses, newState.dayCloses, dayCloseCreateMap, canManage);
+    syncImmutable('ledger', oldState.ledger, newState.ledger, ledgerCreateMap, canOps, () => true, true);
+
+    if (ops.length === 0) return;
+    for (let i = 0; i < ops.length; i += MAX_BATCH_OPS) {
+      const batch = writeBatch(this.db);
+      for (const fn of ops.slice(i, i + MAX_BATCH_OPS)) fn(batch);
+      await batch.commit();
+    }
+  }
+
+  // ---- Phase 3 Staff Invite Codes, Roles & Access Sync ----
+
+  generateInviteCode() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const bytes = new Uint8Array(10);
+    crypto.getRandomValues(bytes);
+    let out = 'SP';
+    for (const b of bytes) out += alphabet[b % alphabet.length];
+    return out;
+  }
+
+  async createInvite(businessId, memberUids, displayName, role, allBranches, branchIds) {
+    const uid = this.auth?.currentUser?.uid;
+    if (!uid) throw new Error('Please sign in with Google first.');
+    if (role === 'OWNER') throw new Error('Cannot invite another OWNER.');
+    const safeName = safeStr((displayName || '').trim(), 80);
+    if (!safeName) throw new Error('Staff display name is required.');
+    const safeBranches = allBranches ? [] : Array.from(new Set(branchIds || [])).slice(0, 50);
+    if (!allBranches && safeBranches.length === 0) {
+      throw new Error('Select at least one branch or enable All Branches.');
+    }
+    const code = this.generateInviteCode();
+    const scopeUids = Array.from(new Set([...(memberUids || []), uid])).slice(0, 50);
+    const docData = {
+      inviteCode: code,
+      businessId,
+      memberUids: scopeUids,
+      displayName: safeName,
+      role,
+      allBranches: Boolean(allBranches),
+      branchIds: safeBranches,
+      status: 'PENDING',
+      createdBy: uid,
+      claimedBy: '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    await setDoc(doc(this.db, 'businessInvites', code), docData);
+    return { ...docData, status: 'PENDING' };
+  }
+
+  async fetchInvites(businessId, userId) {
+    const uid = this.auth?.currentUser?.uid;
+    if (!uid || uid !== userId) throw new Error('Please sign in with Google first.');
+    const q = query(collection(this.db, 'businessInvites'), where('memberUids', 'array-contains', uid));
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => ({ inviteCode: d.id, ...d.data() }))
+      .filter((x) => x.businessId === businessId)
+      .sort((a, b) => {
+        const rank = (s) => (s === 'PENDING' ? 0 : s === 'CLAIMED' ? 1 : 2);
+        return rank(a.status) - rank(b.status) || String(a.displayName).localeCompare(String(b.displayName));
+      });
+  }
+
+  async revokeInvite(inviteCode) {
+    const uid = this.auth?.currentUser?.uid;
+    if (!uid) throw new Error('Please sign in with Google first.');
+    const code = String(inviteCode || '').trim().toUpperCase();
+    await updateDoc(doc(this.db, 'businessInvites', code), {
+      status: 'REVOKED',
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  async claimInvite(inviteCodeRaw, displayNameOverride = '') {
+    const uid = this.auth?.currentUser?.uid;
+    if (!uid) throw new Error('Please sign in with Google first.');
+    const code = String(inviteCodeRaw || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (code.length < 8 || code.length > 32 || !/^[A-Z0-9_-]+$/.test(code)) {
+      throw new Error('Enter a valid invite code (e.g. SP8K4M9Q2X).');
+    }
+    const invRef = doc(this.db, 'businessInvites', code);
+    const snap = await getDoc(invRef);
+    if (!snap.exists()) throw new Error('Invite code not found.');
+    const inv = snap.data();
+    if (inv.status === 'CLAIMED') throw new Error('This invite code has already been used.');
+    if (inv.status === 'REVOKED') throw new Error('This invite code was revoked by the owner.');
+    if (!inv.businessId || !inv.createdBy || inv.role === 'OWNER') {
+      throw new Error('Invite record is invalid.');
+    }
+    const finalName = safeStr((displayNameOverride || '').trim() || inv.displayName || 'Staff Member', 80);
+    const memberUids = Array.from(new Set([inv.createdBy, uid])).slice(0, 50);
+    const memberRef = doc(this.db, 'businesses', inv.businessId, 'members', uid);
+
+    const batch = writeBatch(this.db);
+    batch.update(invRef, {
+      status: 'CLAIMED',
+      claimedBy: uid,
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(memberRef, {
+      uid,
+      businessId: inv.businessId,
+      memberUids,
+      role: inv.role,
+      displayName: finalName,
+      allBranches: Boolean(inv.allBranches),
+      branchIds: Array.isArray(inv.branchIds) ? inv.branchIds : [],
+      active: true,
+      invitedBy: inv.createdBy,
+      inviteCode: code,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+    return {
+      businessId: inv.businessId,
+      role: inv.role,
+      branchIds: inv.branchIds || [],
+      allBranches: Boolean(inv.allBranches),
+    };
+  }
+
+  async updateMemberAccess(businessId, ownerUid, memberUid, role, displayName, allBranches, branchIds, active) {
+    if (memberUid === ownerUid && (role !== 'OWNER' || !active || !allBranches)) {
+      throw new Error('Founding owner cannot be demoted or suspended.');
+    }
+    const safeBranches = allBranches ? [] : Array.from(new Set(branchIds || [])).slice(0, 50);
+    if (memberUid !== ownerUid && !allBranches && active && safeBranches.length === 0) {
+      throw new Error('Assign at least one branch or enable All Branches.');
+    }
+    await updateDoc(doc(this.db, 'businesses', businessId, 'members', memberUid), {
+      role,
+      displayName: safeStr((displayName || '').trim() || 'Member', 80),
+      allBranches: Boolean(allBranches),
+      branchIds: safeBranches,
+      active: Boolean(active),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  async syncBusinessMemberUids(businessId, ownerUid) {
+    const uid = this.auth?.currentUser?.uid;
+    if (!uid || uid !== ownerUid) throw new Error('Only the founding Owner can sync branch access.');
+    const memSnap = await getDocs(
+      query(collection(this.db, 'businesses', businessId, 'members'), where('memberUids', 'array-contains', ownerUid))
+    );
+    const parsedMembers = memSnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        uid: data.uid || d.id,
+        active: Boolean(data.active ?? true),
+        allBranches: Boolean(data.allBranches),
+        branchIds: Array.isArray(data.branchIds) ? data.branchIds : [],
+        ref: d.ref,
+      };
+    });
+    const activeBusinessUids = Array.from(
+      new Set([ownerUid, ...parsedMembers.filter((m) => m.active).map((m) => m.uid)])
+    ).slice(0, 50);
+
+    const ops = [];
+    ops.push((b) => b.update(doc(this.db, 'businesses', businessId), {
+      memberUids: activeBusinessUids,
+      updatedAt: serverTimestamp(),
+    }));
+    for (const m of parsedMembers) {
+      ops.push((b) => b.update(m.ref, { memberUids: activeBusinessUids, updatedAt: serverTimestamp() }));
+    }
+    const invSnap = await getDocs(
+      query(collection(this.db, 'businessInvites'), where('memberUids', 'array-contains', ownerUid))
+    );
+    for (const invDoc of invSnap.docs) {
+      if (invDoc.data().businessId === businessId) {
+        ops.push((b) => b.update(invDoc.ref, { memberUids: activeBusinessUids, updatedAt: serverTimestamp() }));
+      }
+    }
+
+    const waSnap = await getDocs(
+      query(collection(this.db, 'businesses', businessId, 'whatsappLinks'), where('memberUids', 'array-contains', ownerUid))
+    );
+    for (const waDoc of waSnap.docs) {
+      ops.push((b) => b.update(waDoc.ref, { memberUids: activeBusinessUids, updatedAt: serverTimestamp() }));
+    }
+
+    const brSnap = await getDocs(
+      query(collection(this.db, 'businesses', businessId, 'branches'), where('memberUids', 'array-contains', ownerUid))
+    );
+    const mutableCols = ['skus', 'customers', 'suppliers'];
+    const accessOnlyCols = ['sales', 'expenses', 'cashback', 'dayCloses', 'stockTakes', 'ledger'];
+    for (const brDoc of brSnap.docs) {
+      const branchId = brDoc.id;
+      const branchUids = Array.from(
+        new Set([
+          ownerUid,
+          ...parsedMembers
+            .filter((m) => m.active && (m.allBranches || m.branchIds.includes(branchId)))
+            .map((m) => m.uid),
+        ])
+      ).slice(0, 50);
+      ops.push((b) => b.update(brDoc.ref, { memberUids: branchUids, updatedAt: serverTimestamp() }));
+      for (const colName of mutableCols) {
+        const snap = await getDocs(query(collection(brDoc.ref, colName), where('memberUids', 'array-contains', ownerUid)));
+        for (const d of snap.docs) {
+          ops.push((b) => b.update(d.ref, { memberUids: branchUids, updatedAt: serverTimestamp() }));
+        }
+      }
+      for (const colName of accessOnlyCols) {
+        const snap = await getDocs(query(collection(brDoc.ref, colName), where('memberUids', 'array-contains', ownerUid)));
+        for (const d of snap.docs) {
+          ops.push((b) => b.update(d.ref, { memberUids: branchUids }));
+        }
+      }
+    }
+
+    for (let i = 0; i < ops.length; i += 400) {
+      const batch = writeBatch(this.db);
+      for (const fn of ops.slice(i, i + 400)) fn(batch);
+      await batch.commit();
+    }
+    return ops.length;
+  }
+
+  // ---- Phase 4 WhatsApp Business Platform Pairing (hashed codes only) ----
+
+  async hashPairingCode(code) {
+    const clean = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const data = new TextEncoder().encode(`PAIR:${clean}`);
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async fetchWhatsappLinks(businessId, userId) {
+    const uid = this.auth?.currentUser?.uid;
+    if (!uid || uid !== userId) throw new Error('Please sign in with Google first.');
+    const q = query(
+      collection(this.db, 'businesses', businessId, 'whatsappLinks'),
+      where('memberUids', 'array-contains', uid)
+    );
+    const snap = await getDocs(q);
+    const rank = (s) => (s === 'ACTIVE' ? 0 : s === 'PENDING' ? 1 : 2);
+    return snap.docs
+      .map((d) => ({ linkId: d.id, ...d.data() }))
+      .sort((a, b) => rank(a.pairingStatus) - rank(b.pairingStatus) || String(a.displayLabel).localeCompare(String(b.displayLabel)));
+  }
+
+  async createWhatsappPairing(businessId, branchId, memberUids, displayLabel, role) {
+    const uid = this.auth?.currentUser?.uid;
+    if (!uid) throw new Error('Please sign in with Google first.');
+    const safeLabel = safeStr((displayLabel || '').trim(), 80);
+    if (!safeLabel) throw new Error('Enter a label for this WhatsApp line.');
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const bytes = new Uint8Array(10);
+    crypto.getRandomValues(bytes);
+    let code = 'WA';
+    for (const b of bytes) code += alphabet[b % alphabet.length];
+    const phoneHash = await this.hashPairingCode(code);
+    const linkId = `wa_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
+    const scopeUids = Array.from(new Set([...(memberUids || []), uid])).slice(0, 50);
+    await setDoc(doc(this.db, 'businesses', businessId, 'whatsappLinks', linkId), {
+      businessId,
+      branchId,
+      memberUids: scopeUids,
+      phoneHash,
+      displayLabel: safeLabel,
+      role,
+      pairingStatus: 'PENDING',
+      createdBy: uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return { linkId, pairingCode: code, displayLabel: safeLabel, branchId, role, pairingStatus: 'PENDING' };
+  }
+
+  async revokeWhatsappLink(businessId, linkId) {
+    const uid = this.auth?.currentUser?.uid;
+    if (!uid) throw new Error('Please sign in with Google first.');
+    await updateDoc(doc(this.db, 'businesses', businessId, 'whatsappLinks', linkId), {
+      pairingStatus: 'REVOKED',
+      updatedAt: serverTimestamp(),
+    });
   }
 }

@@ -1,6 +1,6 @@
 // StockPulse NG — Stock, Count & Cash tabs + management modals
 import {
-  esc, money, secret, formatQty, photoDataUrl, isExpiring, getTillNumbers,
+  esc, money, secret, formatQty, photoDataUrl, isExpiring, getSlowMovingStock, getTillNumbers,
   RECONCILIATION_REASONS, buildRecCsv, buildTaxCsv, buildOgaSummary, buildCatalogMessage,
   downloadTextFile, parseBulkCsv, compressFileToRawBase64, findSkuByCode, normalizeBarcode,
   nowStr, todayStr, waUrl,
@@ -385,10 +385,14 @@ export function renderStockTab(container, ctx) {
   const cats = ['All', ...Array.from(new Set(st.skus.map((s) => s.category || 'General')))];
   const q = (ui.skuSearch || '').trim().toLowerCase();
 
+  const slowDays = Math.max(1, Number(localStorage.getItem('sp_slow_days')) || 14);
+  const slowIds = new Set(getSlowMovingStock(st, slowDays).map((x) => x.sku.id));
+
   const filtered = st.skus.filter((s) => {
     if (ui.skuCategory !== 'All' && s.category !== ui.skuCategory) return false;
     if (ui.skuAlert === 'LOW' && !(s.currentQty > 0 && s.currentQty <= s.reorderLevel)) return false;
     if (ui.skuAlert === 'OUT' && s.currentQty > 0) return false;
+    if (ui.skuAlert === 'SLOW' && !slowIds.has(s.id)) return false;
     if (ui.skuAlert === 'EXP' && !isExpiring(s.expiryDate)) return false;
     if (q) {
       return `${s.name} ${s.skuCode} ${s.barcode} ${s.category}`.toLowerCase().includes(q);
@@ -409,7 +413,7 @@ export function renderStockTab(container, ctx) {
     </div>
 
     <div class="chip-row">
-      ${['ALL', 'LOW', 'OUT', 'EXP'].map((a) => `<button class="chip ${ui.skuAlert === a ? 'active' : ''}" data-alert="${a}">${a === 'ALL' ? 'All' : a === 'LOW' ? 'Low' : a === 'OUT' ? 'Out' : 'Expiring'}</button>`).join('')}
+      ${['ALL', 'LOW', 'OUT', 'SLOW', 'EXP'].map((a) => `<button class="chip ${ui.skuAlert === a ? 'active' : ''}" data-alert="${a}">${a === 'ALL' ? 'All' : a === 'LOW' ? 'Low' : a === 'OUT' ? 'Out' : a === 'SLOW' ? `Not Sold (${slowDays}d+)` : 'Expiring'}</button>`).join('')}
     </div>
     <div class="chip-row">
       ${cats.map((c) => `<button class="chip ${ui.skuCategory === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}

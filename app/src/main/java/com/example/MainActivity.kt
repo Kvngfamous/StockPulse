@@ -3,6 +3,7 @@ package com.example
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -14,14 +15,23 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.AlertPrefs
 import com.example.data.AndroidHelpers
+import com.example.data.BusinessBackupAndMigration
+import com.example.data.BusinessWorkspaceRepository
 import com.example.data.FirestoreRepository
+import com.example.data.InventoryNotifier
+import com.example.data.StaffManagementRepository
+import com.example.data.WhatsappLinksRepository
+import com.example.data.WorkspacePrefs
 import com.example.data.authStateFlow
 import com.example.ui.AuthScreen
 import com.example.ui.MainScreen
@@ -41,12 +51,39 @@ class MainActivity : ComponentActivity() {
     private var speechRecognizer: SpeechRecognizer? = null
     private var pendingFileContent: String? = null
     private var pendingMimeType: String = "application/json"
+    private var hasNotificationPermission by mutableStateOf(true)
+    private var pendingOpenAlertsFilter by mutableStateOf<String?>(null)
 
     private val requestAudioPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) startNativeSpeechRecognition()
         else activeViewModel?.openModal(ActiveModal.VoicePhraseInput)
+    }
+
+    private val requestNotificationPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasNotificationPermission = InventoryNotifier.hasPermission(this)
+        val vm = activeViewModel
+        if (granted && vm != null) {
+            val prefs = AlertPrefs(applicationContext)
+            InventoryNotifier.ensureChannel(this)
+            InventoryNotifier.scheduleDailyReminder(this, prefs.loadSettings())
+            val posted = InventoryNotifier.evaluateAndNotify(
+                context = this,
+                state = vm.uiState.value.appState,
+                snapshot = vm.uiState.value.alertsSnapshot,
+                prefs = prefs,
+                force = false,
+            )
+            vm.showToast(
+                if (posted > 0) "Notifications enabled — sent $posted alert(s)."
+                else "Notifications enabled for low stock & slow-moving items."
+            )
+        } else {
+            vm?.showToast("Notifications blocked — enable them in Android Settings anytime.")
+        }
     }
 
     private val createFileLauncher = registerForActivityResult(
@@ -75,6 +112,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        InventoryNotifier.ensureChannel(this)
+        hasNotificationPermission = InventoryNotifier.hasPermission(this)
+        if (intent?.getBooleanExtra(InventoryNotifier.EXTRA_OPEN_ALERTS, false) == true) {
+            pendingOpenAlertsFilter = intent.getStringExtra(InventoryNotifier.EXTRA_ALERT_FILTER) ?: "ALL"
+        }
+        InventoryNotifier.scheduleDailyReminder(this, AlertPrefs(applicationContext).loadSettings())
 
         setContent {
             StockPulseTheme {
@@ -99,14 +142,33 @@ class MainActivity : ComponentActivity() {
                             key = user.uid,
                             factory = viewModelFactory {
                                 initializer {
+                                    val firestore = FirebaseFirestore.getInstance(dbId)
                                     StockPulseViewModel(
                                         repository = FirestoreRepository(
-                                            db = FirebaseFirestore.getInstance(dbId),
+                                            db = firestore,
                                             auth = Firebase.auth,
                                         ),
                                         currentUserId = user.uid,
                                         userEmail = user.email.orEmpty(),
                                         userDisplayName = user.displayName.orEmpty(),
+                                        businessRepo = BusinessWorkspaceRepository(
+                                            db = firestore,
+                                            auth = Firebase.auth,
+                                        ),
+                                        migrationHelper = BusinessBackupAndMigration(
+                                            db = firestore,
+                                            auth = Firebase.auth,
+                                        ),
+                                        workspacePrefs = WorkspacePrefs(applicationContext),
+                                        staffRepo = StaffManagementRepository(
+                                            db = firestore,
+                                            auth = Firebase.auth,
+                                        ),
+                                        whatsappRepo = WhatsappLinksRepository(
+                                            db = firestore,
+                                            auth = Firebase.auth,
+                                        ),
+                                        alertPrefs = AlertPrefs(applicationContext),
                                     )
                                 }
                             },
@@ -149,14 +211,47 @@ class MainActivity : ComponentActivity() {
                                         }
                                         runCatching { createFileLauncher.launch(intent) }
                                     }
+                                    is UiEvent.EvaluateAlerts -> {
+                                        val prefs = AlertPrefs(applicationContext)
+                                        hasNotificationPermission = InventoryNotifier.hasPermission(this@MainActivity)
+                                        val posted = InventoryNotifier.evaluateAndNotify(
+                                            context = this@MainActivity,
+                                            state = vm.uiState.value.appState,
+                                            snapshot = vm.uiState.value.alertsSnapshot,
+                                            prefs = prefs,
+                                            force = event.force,
+                                        )
+                                        if (event.force) {
+                                            when {
+                                                !hasNotificationPermission -> {
+                                                    requestNotifPermission()
+                                                }
+                                                posted > 0 -> vm.showToast("Sent $posted alert notification(s).")
+                                                else -> vm.showToast("No low-stock or slow-moving items right now.")
+                                            }
+                                        }
+                                    }
+                                    is UiEvent.ScheduleAlertReminder -> {
+                                        InventoryNotifier.scheduleDailyReminder(this@MainActivity, event.settings)
+                                    }
                                     is UiEvent.Toast -> Unit
                                 }
+                            }
+                        }
+
+                        LaunchedEffect(pendingOpenAlertsFilter, ui.isLoaded) {
+                            val filter = pendingOpenAlertsFilter
+                            if (filter != null && ui.isLoaded) {
+                                vm.openInventoryAlerts(filter)
+                                pendingOpenAlertsFilter = null
                             }
                         }
 
                         MainScreen(
                             ui = ui,
                             viewModel = vm,
+                            hasNotificationPermission = hasNotificationPermission,
+                            onRequestNotificationPermission = { requestNotifPermission() },
                             onVoiceClick = { triggerVoiceSell() },
                             onPickRestoreJson = {
                                 runCatching { openBackupLauncher.launch(arrayOf("application/json", "*/*")) }
@@ -169,6 +264,34 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(InventoryNotifier.EXTRA_OPEN_ALERTS, false)) {
+            val filter = intent.getStringExtra(InventoryNotifier.EXTRA_ALERT_FILTER) ?: "ALL"
+            pendingOpenAlertsFilter = filter
+            activeViewModel?.openInventoryAlerts(filter)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        hasNotificationPermission = InventoryNotifier.hasPermission(this)
+    }
+
+    private fun requestNotifPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            hasNotificationPermission = InventoryNotifier.hasPermission(this)
+            if (!hasNotificationPermission) {
+                activeViewModel?.showToast("Turn on notifications for StockPulse NG in Android Settings.")
             }
         }
     }

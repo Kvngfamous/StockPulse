@@ -163,6 +163,47 @@ export function getDeadStock(state) {
   return (state.skus || []).filter((s) => s.currentQty > 0 && !sold.has(s.id));
 }
 
+export function getSlowMovingStock(state, days = 14) {
+  const threshold = Math.max(1, Number(days) || 14);
+  const todayMs = Date.parse(`${todayStr()}T00:00:00`);
+  const lastSoldBySku = new Map();
+  for (const sale of state.sales || []) {
+    const iso = String(sale.createdAt || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) continue;
+    for (const line of sale.items || []) {
+      const id = Number(line.skuId);
+      const prev = lastSoldBySku.get(id);
+      if (!prev || iso > prev) lastSoldBySku.set(id, iso);
+    }
+  }
+  const results = [];
+  for (const s of state.skus || []) {
+    if ((Number(s.currentQty) || 0) <= 0) continue;
+    const lastDate = lastSoldBySku.get(Number(s.id)) || null;
+    const daysAgo = lastDate
+      ? Math.max(0, Math.floor((todayMs - Date.parse(`${lastDate}T00:00:00`)) / 86400000))
+      : null;
+    if (daysAgo === null || daysAgo >= threshold) {
+      results.push({
+        sku: s,
+        lastSoldDate: lastDate,
+        daysSinceLastSale: daysAgo,
+        trappedCostValue: (Number(s.currentQty) || 0) * (Number(s.costPrice) || 0),
+      });
+    }
+  }
+  results.sort((a, b) => {
+    const aNever = a.daysSinceLastSale === null ? 1 : 0;
+    const bNever = b.daysSinceLastSale === null ? 1 : 0;
+    if (aNever !== bNever) return bNever - aNever;
+    if ((a.daysSinceLastSale || 0) !== (b.daysSinceLastSale || 0)) {
+      return (b.daysSinceLastSale || 0) - (a.daysSinceLastSale || 0);
+    }
+    return b.trappedCostValue - a.trappedCostValue;
+  });
+  return results;
+}
+
 export function getTillNumbers(state) {
   const lastClose = (state.dayCloses || [])[0]?.createdAt || '';
   const cashSales = (state.sales || []).filter((s) => s.createdAt > lastClose).reduce((a, s) => a + (Number(s.paidCash) || 0), 0);

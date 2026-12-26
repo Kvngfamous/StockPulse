@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,10 +53,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.GroupAdd
+import androidx.compose.material.icons.filled.Store
 import com.example.data.AppLang
+import com.example.data.BusinessRole
 import com.example.data.FormatUtils
 import com.example.data.ImageUtils
 import com.example.data.SkuItem
+import com.example.data.WorkspaceMode
 import com.example.ui.theme.StockPulseColors
 import com.example.viewmodel.ActiveModal
 import com.example.viewmodel.MainUiState
@@ -783,6 +789,224 @@ fun SettingsSheet(
                         modifier = Modifier.testTag("settings_sign_out_btn"),
                     )
                 }
+            }
+            // Phase 2 Multi-Branch Business & Migration Card
+            SpCard(
+                containerColor = ext.surfaceAlt,
+                borderColor = ext.cardBorder,
+                contentPadding = PaddingValues(10.dp),
+            ) {
+                val ws = ui.workspace
+                val isBiz = ws.mode == WorkspaceMode.BUSINESS
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Store,
+                            contentDescription = "Business workspace",
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Column {
+                            Text(
+                                text = "Multi-Branch Business",
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = if (isBiz) {
+                                    "Active: ${ws.activeBranch?.name ?: "Main Branch"}"
+                                } else if (ws.isVerifiedBusinessReady) {
+                                    "Migration verified • Ready to switch"
+                                } else {
+                                    "Legacy mode • Back up & migrate safely"
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = ext.mutedText,
+                            )
+                        }
+                    }
+                    SpBadge(
+                        text = if (isBiz) "BUSINESS" else if (ws.isVerifiedBusinessReady) "VERIFIED" else "V1",
+                        tone = if (isBiz || ws.isVerifiedBusinessReady) BadgeTone.OK else BadgeTone.MUTED,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                SpActionButton(
+                    text = if (isBiz) "Manage Branches & Backup" else "Backup & Migrate to Business",
+                    icon = Icons.Filled.Store,
+                    outlined = !isBiz,
+                    onClick = { viewModel.openBusinessMigration() },
+                    modifier = Modifier.fillMaxWidth().testTag("settings_open_migration_btn"),
+                )
+            }
+            // Phase 3 Staff Accounts & Roles Card
+            SpCard(
+                containerColor = ext.surfaceAlt,
+                borderColor = ext.cardBorder,
+                contentPadding = PaddingValues(10.dp),
+            ) {
+                val ws = ui.workspace
+                val hasBiz = ws.business != null
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Group,
+                            contentDescription = "Staff and roles",
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Column {
+                            Text(
+                                text = "Staff & Roles",
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = if (hasBiz) {
+                                    "Your role: ${ws.activeRole.name} • ${ws.members.size.coerceAtLeast(1)} member(s)"
+                                } else {
+                                    "Join another shop with an invite code"
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = ext.mutedText,
+                            )
+                        }
+                    }
+                    if (hasBiz) {
+                        SpBadge(
+                            text = ws.activeRole.name,
+                            tone = if (ws.activeRole == BusinessRole.OWNER) BadgeTone.OK else BadgeTone.BLUE,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (hasBiz) {
+                        SpActionButton(
+                            text = if (ws.activeRole == BusinessRole.OWNER) "Manage Staff" else "View Team",
+                            icon = Icons.Filled.Group,
+                            outlined = ws.activeRole != BusinessRole.OWNER,
+                            onClick = { viewModel.openStaffManagement() },
+                            modifier = Modifier.weight(1f).testTag("settings_open_staff_btn"),
+                        )
+                    }
+                    SpActionButton(
+                        text = "Join Business",
+                        icon = Icons.Filled.GroupAdd,
+                        outlined = true,
+                        onClick = { viewModel.openJoinBusiness() },
+                        modifier = Modifier.weight(1f).testTag("settings_join_business_btn"),
+                    )
+                }
+            }
+            // Phase 4 WhatsApp Business Assistant Card
+            if (ui.workspace.business != null) {
+                SpCard(
+                    containerColor = ext.surfaceAlt,
+                    borderColor = ext.cardBorder,
+                    contentPadding = PaddingValues(10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Chat,
+                                contentDescription = "WhatsApp Assistant",
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                            Column {
+                                Text(
+                                    text = "WhatsApp Assistant",
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    text = "Check stock, log sales & get reports via WhatsApp",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = ext.mutedText,
+                                )
+                            }
+                        }
+                        SpBadge(
+                            text = "${ui.workspace.whatsappLinks.count { it.pairingStatus == "ACTIVE" }} LIVE",
+                            tone = BadgeTone.OK,
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    SpActionButton(
+                        text = "Manage WhatsApp Pairing",
+                        icon = Icons.AutoMirrored.Filled.Chat,
+                        outlined = true,
+                        onClick = { viewModel.openWhatsappAssistant() },
+                        modifier = Modifier.fillMaxWidth().testTag("settings_open_whatsapp_btn"),
+                    )
+                }
+            }
+            // Stock & Slow-Moving Alerts Card
+            SpCard(
+                containerColor = ext.surfaceAlt,
+                borderColor = ext.cardBorder,
+                contentPadding = PaddingValues(10.dp),
+            ) {
+                val snap = ui.alertsSnapshot
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.NotificationsActive,
+                            contentDescription = "Stock and sales alerts",
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Column {
+                            Text(
+                                text = "Stock & Sales Alerts",
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = "${snap.allLowAndOut.size} low • ${snap.slowMoving.size} not sold in ${snap.slowMovingDays}d+",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = ext.mutedText,
+                            )
+                        }
+                    }
+                    SpBadge(
+                        text = if (ui.alertSettings.notificationsEnabled) "ON" else "OFF",
+                        tone = if (ui.alertSettings.notificationsEnabled) BadgeTone.OK else BadgeTone.MUTED,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                SpActionButton(
+                    text = "Manage Alerts & Reminders",
+                    icon = Icons.Filled.NotificationsActive,
+                    outlined = true,
+                    onClick = { viewModel.openInventoryAlerts() },
+                    modifier = Modifier.fillMaxWidth().testTag("settings_open_alerts_btn"),
+                )
             }
             errorMsg?.let { Text(it, color = ext.danger, style = MaterialTheme.typography.bodyMedium) }
 

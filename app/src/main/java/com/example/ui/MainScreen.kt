@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.outlined.Checklist
@@ -74,6 +75,7 @@ import com.example.data.FormatUtils
 import com.example.data.LocalizedLabels
 import com.example.data.MainTab
 import com.example.data.StockPulseStrings
+import com.example.data.WorkspaceMode
 import com.example.ui.theme.DisplayFontFamily
 import com.example.ui.theme.StockPulseColors
 import com.example.viewmodel.ActiveModal
@@ -92,6 +94,8 @@ private data class NavItemSpec(
 fun MainScreen(
     ui: MainUiState,
     viewModel: StockPulseViewModel,
+    hasNotificationPermission: Boolean,
+    onRequestNotificationPermission: () -> Unit,
     onVoiceClick: () -> Unit,
     onPickRestoreJson: () -> Unit,
     onSignOut: () -> Unit,
@@ -154,13 +158,22 @@ fun MainScreen(
                 topBar = {
                     TopAppHeader(
                         shopName = st.shopName,
+                        branchLabel = if (ui.workspace.mode == WorkspaceMode.BUSINESS) {
+                            val bName = ui.workspace.activeBranch?.name ?: "Main Branch"
+                            if (ui.workspace.activeRole != com.example.data.BusinessRole.OWNER) {
+                                "$bName • ${ui.workspace.activeRole.name}"
+                            } else bName
+                        } else null,
                         langCode = labels.code,
                         sellerMode = st.sellerMode,
                         syncStatus = ui.syncStatus,
                         lastSyncedAt = ui.lastSyncedAt,
+                        alertCount = ui.alertsSnapshot.totalAlertCount,
+                        onBranchClick = { viewModel.openBusinessMigration() },
                         onCycleLang = { viewModel.cycleLang() },
                         onToggleMode = { viewModel.toggleOwnerSellerMode() },
                         onSeedDemo = { viewModel.requestSeedDemo() },
+                        onOpenAlerts = { viewModel.openInventoryAlerts() },
                         onOpenSettings = { viewModel.requestOpenSettings() },
                     )
                 },
@@ -251,7 +264,13 @@ fun MainScreen(
                             }
                             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                                 when (ui.currentTab) {
-                                    MainTab.HOME -> HomeTab(ui, labels, viewModel)
+                                    MainTab.HOME -> HomeTab(
+                                        ui = ui,
+                                        labels = labels,
+                                        hasNotificationPermission = hasNotificationPermission,
+                                        onRequestNotificationPermission = onRequestNotificationPermission,
+                                        viewModel = viewModel,
+                                    )
                                     MainTab.SELL -> SellTab(ui, labels, viewModel, onVoiceClick)
                                     MainTab.STOCK -> StockTab(ui, viewModel)
                                     MainTab.COUNT -> CountTab(ui, labels, viewModel)
@@ -329,6 +348,18 @@ fun MainScreen(
         is ActiveModal.DebtPay -> DebtPaySheet(ui, modal.kind, modal.partyId, viewModel)
         is ActiveModal.AddParty -> AddPartySheet(modal.kind, viewModel)
         is ActiveModal.Settings -> SettingsSheet(ui, viewModel, onPickRestoreJson, onSignOut)
+        is ActiveModal.BusinessMigration -> BusinessMigrationSheet(ui, viewModel)
+        is ActiveModal.StaffManagement -> StaffManagementSheet(ui, viewModel)
+        is ActiveModal.JoinBusiness -> JoinBusinessSheet(ui, viewModel)
+        is ActiveModal.WhatsAppAssistant -> WhatsAppAssistantSheet(ui, viewModel)
+        is ActiveModal.InventoryAlerts -> InventoryAlertsSheet(
+            ui = ui,
+            initialFilter = modal.initialFilter,
+            hasNotificationPermission = hasNotificationPermission,
+            onRequestNotificationPermission = onRequestNotificationPermission,
+            onSendAlertsNow = { viewModel.requestSendAlertsNow() },
+            viewModel = viewModel,
+        )
         is ActiveModal.PinPrompt -> PinPromptDialog(modal.actionDescription, viewModel, modal.onSuccess)
         is ActiveModal.ReturnEmpty -> ReturnEmptyDialog(ui, modal.customerId, viewModel)
         is ActiveModal.VoicePhraseInput -> VoicePhraseDialog(viewModel)
@@ -340,13 +371,17 @@ fun MainScreen(
 @Composable
 private fun TopAppHeader(
     shopName: String,
+    branchLabel: String?,
     langCode: String,
     sellerMode: Boolean,
     syncStatus: SyncStatus,
     lastSyncedAt: String,
+    alertCount: Int,
+    onBranchClick: () -> Unit,
     onCycleLang: () -> Unit,
     onToggleMode: () -> Unit,
     onSeedDemo: () -> Unit,
+    onOpenAlerts: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val ext = StockPulseColors.extended
@@ -368,7 +403,12 @@ private fun TopAppHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 6.dp)
+                    .then(if (branchLabel != null) Modifier.clickable { onBranchClick() } else Modifier),
+            ) {
                 Text(
                     text = shopName,
                     fontFamily = DisplayFontFamily,
@@ -390,7 +430,7 @@ private fun TopAppHeader(
                             .background(dotColor),
                     )
                     Text(
-                        text = "$statusText • Voice • Cartons",
+                        text = if (branchLabel != null) "$branchLabel • $statusText" else "$statusText • Voice • Cartons",
                         fontSize = 10.sp,
                         color = ext.headerAccentText,
                         maxLines = 1,
@@ -420,6 +460,36 @@ private fun TopAppHeader(
                     onClick = onSeedDemo,
                     tag = "header_demo_pill",
                 )
+                IconButton(
+                    onClick = onOpenAlerts,
+                    modifier = Modifier.testTag("header_alerts_btn"),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Filled.Notifications,
+                            contentDescription = if (alertCount > 0) "$alertCount stock alerts" else "Stock alerts",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        if (alertCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(Color(0xFFEF4444))
+                                    .padding(horizontal = 4.dp, vertical = 1.dp),
+                            ) {
+                                Text(
+                                    text = if (alertCount > 99) "99+" else alertCount.toString(),
+                                    color = Color.White,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
                 IconButton(
                     onClick = onOpenSettings,
                     modifier = Modifier.testTag("header_settings_btn"),

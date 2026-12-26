@@ -3,7 +3,7 @@ import { getFirebaseConfig, saveFirebaseConfig, isFirebaseConfigured } from './f
 import { FirebaseSyncClient, emptyAppState } from './firebase-sync.js';
 import {
   esc, getLabels, LANG_ORDER, money, secret, todayStr, nowStr, photoDataUrl,
-  findSkuByCode, isExpiring, getDeadStock, getTillNumbers,
+  findSkuByCode, isExpiring, getDeadStock, getSlowMovingStock, getTillNumbers,
   buildReceiptText, buildOgaSummary, waUrl, downloadTextFile,
 } from './utils.js';
 import { openBarcodeScanner } from './scanner.js';
@@ -18,6 +18,13 @@ const ctx = {
   syncStatus: 'idle', // idle | syncing | synced | error
   syncError: '',
   authReady: false,
+  workspace: {
+    mode: 'LEGACY', // LEGACY | BUSINESS
+    business: null,
+    member: null,
+    branches: [],
+    activeBranchId: 'main',
+  },
   cart: [],
   ui: {
     tab: 'SELL', // HOME | SELL | STOCK | COUNT | CASH
@@ -54,7 +61,27 @@ const ctx = {
     ctx.syncStatus = 'syncing';
     render();
     try {
-      await sync.syncDelta(ctx.user.uid, oldState, nextState);
+      const ws = ctx.workspace;
+      if (ws.mode === 'BUSINESS' && ws.business) {
+        const activeRole = ws.member?.role || 'CASHIER';
+        if (activeRole === 'AUDITOR') {
+          ctx.toast('Read-only Auditor access cannot save changes.', true);
+          ctx.syncStatus = 'synced';
+          render();
+          return;
+        }
+        await sync.syncBusinessDelta(
+          ws.business.businessId,
+          ws.activeBranchId,
+          ctx.user.uid,
+          ws.business.memberUids,
+          activeRole,
+          oldState,
+          nextState
+        );
+      } else {
+        await sync.syncDelta(ctx.user.uid, oldState, nextState);
+      }
       ctx.syncStatus = 'synced';
       ctx.syncError = '';
       ctx.lastSyncedTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -271,7 +298,36 @@ function openSettingsModal() {
           <div class="field"><label>VAT Rate %</label><input id="st-vat-rate" type="number" step="0.1" value="${esc(st.vatRate)}" /></div>
         </div>
         <div class="field"><label>Cashier / Staff Names (comma-separated)</label><input id="st-staff" value="${esc((st.staffNames || []).join(', '))}" placeholder="Chidi, Amina, Tunde" /></div>
+        ${ctx.workspace.business ? `
         <div class="divider"></div>
+        <div class="field">
+          <label>Workspace Mode (${esc(ctx.workspace.business.migrationStatus || 'READY')})</label>
+          <select id="st-ws-mode">
+            <option value="LEGACY" ${ctx.workspace.mode === 'LEGACY' ? 'selected' : ''}>Legacy Single-Shop</option>
+            ${ctx.workspace.business.migrationStatus === 'VERIFIED'
+              ? `<option value="BUSINESS" ${ctx.workspace.mode === 'BUSINESS' ? 'selected' : ''}>Business • Multi-Branch</option>`
+              : ''}
+          </select>
+        </div>
+        ${ctx.workspace.branches.length > 0 ? `
+        <div class="field">
+          <label>Active Branch</label>
+          <select id="st-ws-branch">
+            ${ctx.workspace.branches.map((br) => `<option value="${esc(br.branchId)}" ${ctx.workspace.activeBranchId === br.branchId ? 'selected' : ''}>${esc(br.name)} (${esc(br.code)})</option>`).join('')}
+          </select>
+        </div>` : ''}
+        <button class="btn btn-secondary btn-sm btn-full" id="st-ws-apply" style="margin-bottom:8px;">Apply Workspace Switch</button>
+        ` : ''}
+        <div class="divider"></div>
+        <div class="gap-6" style="margin-bottom:8px;">
+          ${ctx.workspace.business && ctx.workspace.member?.role === 'OWNER'
+            ? `<button class="btn btn-primary btn-sm" id="st-staff-manage">Staff & Invites</button>`
+            : ''}
+          ${ctx.workspace.business && (ctx.workspace.member?.role === 'OWNER' || ctx.workspace.member?.role === 'MANAGER')
+            ? `<button class="btn btn-secondary btn-sm" id="st-wa-manage">WhatsApp Bot</button>`
+            : ''}
+          <button class="btn btn-secondary btn-sm" id="st-join-biz">Join Business (Code)</button>
+        </div>
         <div class="gap-6">
           <button class="btn btn-secondary btn-sm" id="st-export">Export JSON Backup</button>
           <button class="btn btn-secondary btn-sm" id="st-fb">Firebase Config</button>
@@ -287,6 +343,20 @@ function openSettingsModal() {
   const close = () => b.remove();
   b.querySelector('#set-x').addEventListener('click', close);
   b.querySelector('#set-cancel').addEventListener('click', close);
+  b.querySelector('#st-ws-apply')?.addEventListener('click', () => {
+    const mode = b.querySelector('#st-ws-mode')?.value || 'LEGACY';
+    const branchId = b.querySelector('#st-ws-branch')?.value || ctx.workspace.activeBranchId;
+    saveWorkspacePref(ctx.user.uid, mode, ctx.workspace.business?.businessId || '', branchId);
+    ctx.workspace.mode = mode;
+    ctx.workspace.activeBranchId = branchId;
+    ctx.cart = [];
+    close();
+    attachActiveSubscription(ctx.user.uid);
+    ctx.toast(mode === 'BUSINESS' ? 'Switched to Business Mode' : 'Switched back to Legacy Mode');
+  });
+  b.querySelector('#st-staff-manage')?.addEventListener('click', () => { close(); openStaffModal(); });
+  b.querySelector('#st-wa-manage')?.addEventListener('click', () => { close(); openWhatsappModal(); });
+  b.querySelector('#st-join-biz')?.addEventListener('click', () => { close(); openJoinBusinessModal(); });
   b.querySelector('#st-export').addEventListener('click', () => {
     downloadTextFile(`stockpulse-backup-${todayStr()}.json`, JSON.stringify(ctx.state, null, 2), 'application/json');
     ctx.toast('Backup downloaded');
@@ -320,6 +390,261 @@ function openSettingsModal() {
     close();
     ctx.toast('Settings saved');
   });
+}
+
+function openJoinBusinessModal() {
+  const root = document.getElementById('modal-root');
+  const b = document.createElement('div');
+  b.className = 'modal-backdrop';
+  b.innerHTML = `
+    <div class="modal-sheet">
+      <div class="modal-header"><h3>Join a Business</h3><button class="icon-btn" id="jb-x">✕</button></div>
+      <div class="modal-body">
+        <p style="font-size:12.5px;color:#52616B;margin-bottom:10px;">Enter the one-time invite code shared by the shop owner to join with your own Google account.</p>
+        <div class="field"><label>Invite Code *</label><input id="jb-code" placeholder="e.g. SP8K4M9Q2X" style="font-family:monospace;text-transform:uppercase;letter-spacing:1.5px;" /></div>
+        <div class="field"><label>Your Display Name (Optional)</label><input id="jb-name" value="${esc(ctx.user?.displayName || '')}" /></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="jb-cancel">Cancel</button>
+        <button class="btn btn-primary" id="jb-submit">Join Business</button>
+      </div>
+    </div>`;
+  root.appendChild(b);
+  const close = () => b.remove();
+  b.querySelector('#jb-x').addEventListener('click', close);
+  b.querySelector('#jb-cancel').addEventListener('click', close);
+  b.querySelector('#jb-submit').addEventListener('click', async () => {
+    const code = b.querySelector('#jb-code').value.trim().toUpperCase();
+    const name = b.querySelector('#jb-name').value.trim();
+    if (code.length < 8) { ctx.toast('Enter a valid invite code', true); return; }
+    try {
+      const claimed = await sync.claimInvite(code, name);
+      const bizCtx = await sync.discoverBusinessContext(ctx.user.uid, claimed.businessId);
+      if (bizCtx && bizCtx.branches.length > 0) {
+        const chosenBranch = bizCtx.branches.find((br) => (claimed.branchIds || []).includes(br.branchId))?.branchId || bizCtx.branches[0].branchId;
+        saveWorkspacePref(ctx.user.uid, 'BUSINESS', bizCtx.business.businessId, chosenBranch);
+        ctx.workspace = {
+          mode: 'BUSINESS',
+          business: bizCtx.business,
+          member: bizCtx.member,
+          branches: bizCtx.branches,
+          members: bizCtx.members || [],
+          activeBranchId: chosenBranch,
+        };
+        ctx.cart = [];
+        attachActiveSubscription(ctx.user.uid);
+        ctx.toast(`Joined ${bizCtx.business.name} as ${claimed.role}!`);
+      } else {
+        ctx.toast('Invite claimed! Ask the owner to tap Sync Branch Access.');
+      }
+      close();
+    } catch (err) {
+      ctx.toast(err?.message || 'Could not join business', true);
+    }
+  });
+}
+
+async function openStaffModal() {
+  const ws = ctx.workspace;
+  if (!ws.business) return;
+  const bizId = ws.business.businessId;
+  const root = document.getElementById('modal-root');
+  const b = document.createElement('div');
+  b.className = 'modal-backdrop';
+  b.innerHTML = `
+    <div class="modal-sheet">
+      <div class="modal-header"><h3>Staff & Invites</h3><button class="icon-btn" id="sm-x">✕</button></div>
+      <div class="modal-body" id="sm-body"><p style="font-size:13px;color:#52616B;">Loading team & invites...</p></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="sm-sync">Sync Branch Access</button>
+        <button class="btn btn-primary" id="sm-done">Done</button>
+      </div>
+    </div>`;
+  root.appendChild(b);
+  const close = () => b.remove();
+  b.querySelector('#sm-x').addEventListener('click', close);
+  b.querySelector('#sm-done').addEventListener('click', close);
+  b.querySelector('#sm-sync').addEventListener('click', async () => {
+    try {
+      const count = await sync.syncBusinessMemberUids(bizId, ws.business.ownerUid);
+      ctx.toast(`Access synced across ${count} record(s)!`);
+    } catch (err) {
+      ctx.toast(err?.message || 'Sync failed', true);
+    }
+  });
+
+  const renderStaffBody = async () => {
+    const body = b.querySelector('#sm-body');
+    try {
+      const [bizCtx, invites] = await Promise.all([
+        sync.discoverBusinessContext(ctx.user.uid, bizId),
+        sync.fetchInvites(bizId, ctx.user.uid),
+      ]);
+      const members = bizCtx?.members || ws.members || [];
+      const branches = bizCtx?.branches || ws.branches || [];
+      ws.members = members;
+      body.innerHTML = `
+        <div class="field"><label>Team Members (${members.length})</label>
+          ${members.map((m) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #ECE7DF;font-size:13px;">
+            <span>${esc(m.displayName || 'Member')}${m.active ? '' : ' (SUSPENDED)'}</span>
+            <strong>${esc(m.role)}${m.allBranches ? ' • ALL' : ` • ${(m.branchIds || []).length}`}</strong>
+          </div>`).join('')}
+        </div>
+        <div class="divider"></div>
+        <div class="field"><label>New Staff Name *</label><input id="sm-inv-name" placeholder="e.g. Chidi" /></div>
+        <div class="form-grid-2">
+          <div class="field"><label>Role</label>
+            <select id="sm-inv-role">
+              <option value="CASHIER">CASHIER</option>
+              <option value="MANAGER">MANAGER</option>
+              <option value="AUDITOR">AUDITOR (Read-Only)</option>
+            </select>
+          </div>
+          <div class="field"><label>Branch</label>
+            <select id="sm-inv-branch">
+              <option value="__ALL__">All Branches</option>
+              ${branches.map((br) => `<option value="${esc(br.branchId)}">${esc(br.name)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm btn-full" id="sm-inv-create" style="margin-bottom:10px;">Generate Invite Code</button>
+        ${invites.length ? `<div class="field"><label>Invite Codes (${invites.length})</label>
+          ${invites.map((inv) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #ECE7DF;font-size:12.5px;">
+            <div><strong>${esc(inv.displayName)}</strong> (${esc(inv.role)})<br/><span style="font-family:monospace;color:#0F766E;">${esc(inv.inviteCode)}</span></div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <span>${esc(inv.status)}</span>
+              ${inv.status === 'PENDING' ? `<button class="btn btn-danger btn-sm" data-revoke="${esc(inv.inviteCode)}">Revoke</button>` : ''}
+            </div>
+          </div>`).join('')}
+        </div>` : ''}`;
+      body.querySelector('#sm-inv-create').addEventListener('click', async () => {
+        const name = body.querySelector('#sm-inv-name').value.trim();
+        const role = body.querySelector('#sm-inv-role').value;
+        const brVal = body.querySelector('#sm-inv-branch').value;
+        try {
+          const inv = await sync.createInvite(
+            bizId,
+            bizCtx?.business?.memberUids || ws.business.memberUids,
+            name,
+            role,
+            brVal === '__ALL__',
+            brVal === '__ALL__' ? [] : [brVal]
+          );
+          ctx.toast(`Invite code created: ${inv.inviteCode}`);
+          await renderStaffBody();
+        } catch (err) {
+          ctx.toast(err?.message || 'Could not create invite', true);
+        }
+      });
+      body.querySelectorAll('[data-revoke]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            await sync.revokeInvite(btn.getAttribute('data-revoke'));
+            ctx.toast('Invite revoked');
+            await renderStaffBody();
+          } catch (err) {
+            ctx.toast(err?.message || 'Revoke failed', true);
+          }
+        });
+      });
+    } catch (err) {
+      body.innerHTML = `<p style="color:#B91C1C;font-size:13px;">${esc(err?.message || 'Failed to load staff')}</p>`;
+    }
+  };
+  await renderStaffBody();
+}
+
+async function openWhatsappModal() {
+  const ws = ctx.workspace;
+  if (!ws.business) return;
+  const bizId = ws.business.businessId;
+  const isOwner = ws.member?.role === 'OWNER';
+  const root = document.getElementById('modal-root');
+  const b = document.createElement('div');
+  b.className = 'modal-backdrop';
+  b.innerHTML = `
+    <div class="modal-sheet">
+      <div class="modal-header"><h3>WhatsApp Assistant</h3><button class="icon-btn" id="wa-x">✕</button></div>
+      <div class="modal-body" id="wa-body"><p style="font-size:13px;color:#52616B;">Loading paired lines...</p></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="wa-done">Done</button>
+      </div>
+    </div>`;
+  root.appendChild(b);
+  const close = () => b.remove();
+  b.querySelector('#wa-x').addEventListener('click', close);
+  b.querySelector('#wa-done').addEventListener('click', close);
+
+  let latestCode = null;
+  const renderWaBody = async () => {
+    const body = b.querySelector('#wa-body');
+    try {
+      const links = await sync.fetchWhatsappLinks(bizId, ctx.user.uid);
+      const branches = ws.branches || [];
+      body.innerHTML = `
+        <p style="font-size:12px;color:#52616B;margin-bottom:10px;">Phone numbers are never stored in plain text. Pair a WhatsApp line using a one-time hashed code.</p>
+        ${latestCode ? `<div style="background:#E6F4F1;border:1px solid #0F766E;border-radius:10px;padding:10px;margin-bottom:10px;">
+          <div style="font-size:11.5px;color:#0F766E;font-weight:700;">SEND ONCE TO YOUR WHATSAPP BOT:</div>
+          <div style="font-family:monospace;font-size:18px;font-weight:700;letter-spacing:1.5px;margin:4px 0;">PAIR ${esc(latestCode.pairingCode)}</div>
+          <div style="font-size:11px;color:#52616B;">${esc(latestCode.displayLabel)} (${esc(latestCode.role)})</div>
+        </div>` : ''}
+        <div class="field"><label>Line Label *</label><input id="wa-label" placeholder="e.g. Main Counter Phone" /></div>
+        <div class="form-grid-2">
+          <div class="field"><label>Branch</label>
+            <select id="wa-branch">
+              ${branches.map((br) => `<option value="${esc(br.branchId)}" ${ws.activeBranchId === br.branchId ? 'selected' : ''}>${esc(br.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field"><label>Role</label>
+            <select id="wa-role">
+              ${isOwner ? '<option value="OWNER">OWNER</option>' : ''}
+              <option value="MANAGER">MANAGER</option>
+              <option value="CASHIER" selected>CASHIER</option>
+              <option value="AUDITOR">AUDITOR</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm btn-full" id="wa-create" style="margin-bottom:10px;">Generate Pairing Code</button>
+        ${links.length ? `<div class="field"><label>Paired Lines (${links.length})</label>
+          ${links.map((lk) => {
+            const brName = branches.find((br) => br.branchId === lk.branchId)?.name || lk.branchId;
+            return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #ECE7DF;font-size:12.5px;">
+              <div><strong>${esc(lk.displayLabel)}</strong><br/><span style="color:#52616B;">${esc(brName)} • ${esc(lk.role)}</span></div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span>${esc(lk.pairingStatus)}</span>
+                ${lk.pairingStatus !== 'REVOKED' ? `<button class="btn btn-danger btn-sm" data-wa-revoke="${esc(lk.linkId)}">Revoke</button>` : ''}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>` : '<p style="font-size:12.5px;color:#52616B;">No WhatsApp lines paired yet.</p>'}`;
+      body.querySelector('#wa-create').addEventListener('click', async () => {
+        const label = body.querySelector('#wa-label').value.trim();
+        const brId = body.querySelector('#wa-branch').value;
+        const role = body.querySelector('#wa-role').value;
+        try {
+          latestCode = await sync.createWhatsappPairing(bizId, brId, ws.business.memberUids, label, role);
+          ctx.toast(`Pairing code ready: PAIR ${latestCode.pairingCode}`);
+          await renderWaBody();
+        } catch (err) {
+          ctx.toast(err?.message || 'Could not generate pairing code', true);
+        }
+      });
+      body.querySelectorAll('[data-wa-revoke]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            await sync.revokeWhatsappLink(bizId, btn.getAttribute('data-wa-revoke'));
+            ctx.toast('WhatsApp line revoked');
+            await renderWaBody();
+          } catch (err) {
+            ctx.toast(err?.message || 'Revoke failed', true);
+          }
+        });
+      });
+    } catch (err) {
+      body.innerHTML = `<p style="color:#B91C1C;font-size:13px;">${esc(err?.message || 'Failed to load WhatsApp lines')}</p>`;
+    }
+  };
+  await renderWaBody();
 }
 
 function openCheckoutModal() {
@@ -554,6 +879,9 @@ function renderHomeTab(container) {
   const lowSkus = st.skus.filter((s) => s.currentQty <= s.reorderLevel);
   const expSkus = st.skus.filter((s) => isExpiring(s.expiryDate));
   const deadSkus = getDeadStock(st);
+  const slowDays = Math.max(1, Number(localStorage.getItem('sp_slow_days')) || 14);
+  const slowItems = getSlowMovingStock(st, slowDays);
+  const totalAlerts = lowSkus.length + slowItems.length + expSkus.length;
 
   container.innerHTML = `
     <div class="kpi-grid">
@@ -571,12 +899,21 @@ function renderHomeTab(container) {
     </div>
 
     <div class="card">
-      <div class="card-title">${esc(ctx.t.alerts)} <span class="badge ${lowSkus.length || expSkus.length ? 'badge-low' : 'badge-ok'}">${lowSkus.length + expSkus.length}</span></div>
-      ${(!lowSkus.length && !expSkus.length)
+      <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <span>${esc(ctx.t.alerts)} <span class="badge ${totalAlerts ? 'badge-low' : 'badge-ok'}">${totalAlerts}</span></span>
+        <span style="display:flex;gap:4px;align-items:center;">
+          <select id="hm-slow-days" style="width:auto;padding:4px 6px;font-size:11px;min-height:32px;" aria-label="Slow moving threshold">
+            ${[7, 14, 30, 60].map((d) => `<option value="${d}" ${slowDays === d ? 'selected' : ''}>${d}d</option>`).join('')}
+          </select>
+          <button class="btn btn-secondary btn-sm" id="hm-notify" style="padding:4px 8px;font-size:11px;">🔔 Alert</button>
+        </span>
+      </div>
+      ${(!totalAlerts)
         ? `<div class="text-mint" style="font-size:13px;">✅ ${esc(ctx.t.allHealthy)}</div>`
-        : `${lowSkus.slice(0, 6).map((s) => `<div class="list-row"><span>${esc(s.name)}</span><span class="badge ${s.currentQty <= 0 ? 'badge-out' : 'badge-low'}">${s.currentQty} ${esc(s.unit)} left</span></div>`).join('')}
-           ${expSkus.slice(0, 4).map((s) => `<div class="list-row"><span>${esc(s.name)}</span><span class="badge badge-out">${isExpiring(s.expiryDate)} ${esc(s.expiryDate)}</span></div>`).join('')}`}
-      ${deadSkus.length ? `<div class="text-muted" style="font-size:12px;margin-top:8px;">💤 Dead stock (no sales 30d): ${deadSkus.length} item(s)</div>` : ''}
+        : `${lowSkus.slice(0, 4).map((s) => `<div class="list-row"><span>${esc(s.name)}</span><span class="badge ${s.currentQty <= 0 ? 'badge-out' : 'badge-low'}">${s.currentQty <= 0 ? 'SOLD OUT' : `${s.currentQty} ${esc(s.unit)} left`}</span></div>`).join('')}
+           ${slowItems.slice(0, 3).map((item) => `<div class="list-row"><span>${esc(item.sku.name)}</span><span class="badge badge-low">${item.daysSinceLastSale === null ? 'Not sold yet' : `No sale ${item.daysSinceLastSale}d`}</span></div>`).join('')}
+           ${expSkus.slice(0, 3).map((s) => `<div class="list-row"><span>${esc(s.name)}</span><span class="badge badge-out">${isExpiring(s.expiryDate)} ${esc(s.expiryDate)}</span></div>`).join('')}`}
+      ${deadSkus.length ? `<div class="text-muted" style="font-size:12px;margin-top:8px;">💤 Dead stock (30d+): ${deadSkus.length} item(s)</div>` : ''}
     </div>
 
     <div class="card" style="padding:8px 14px;">
@@ -595,6 +932,28 @@ function renderHomeTab(container) {
   container.querySelector('#hm-sell').addEventListener('click', () => { ctx.ui.tab = 'SELL'; render(); });
   container.querySelector('#hm-count').addEventListener('click', () => { ctx.ui.tab = 'COUNT'; render(); });
   container.querySelector('#hm-market').addEventListener('click', () => { ctx.ui.tab = 'STOCK'; ctx.ui.skuAlert = 'LOW'; render(); });
+  container.querySelector('#hm-slow-days')?.addEventListener('change', (e) => {
+    localStorage.setItem('sp_slow_days', String(e.target.value));
+    render();
+  });
+  container.querySelector('#hm-notify')?.addEventListener('click', async () => {
+    if (!('Notification' in window)) {
+      toast('Browser notifications are not supported here. Use the Android app for daily phone alerts.');
+      return;
+    }
+    const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (perm !== 'granted') {
+      toast('Notifications blocked in browser settings.');
+      return;
+    }
+    const parts = [];
+    if (lowSkus.length) parts.push(`${lowSkus.length} low/out of stock`);
+    if (slowItems.length) parts.push(`${slowItems.length} not sold in ${slowDays}+ days`);
+    new Notification(`${st.shopName} — Stock Alerts`, {
+      body: parts.length ? parts.join(' • ') : 'All stock looks healthy today.',
+    });
+    toast(parts.length ? 'Alert notification sent.' : 'All stock looks healthy.');
+  });
   container.querySelectorAll('[data-open-sale]').forEach((row) => row.addEventListener('click', () => {
     const s = st.sales.find((x) => x.id === Number(row.dataset.openSale));
     if (s) openReceiptModal(s, []);
@@ -755,7 +1114,7 @@ function render() {
         <div class="shop-name">${esc(st.shopName)}</div>
         <div class="sync-status">
           <span class="sync-dot ${ctx.syncStatus}"></span>
-          <span>${ctx.syncStatus === 'syncing' ? 'Syncing...' : ctx.syncStatus === 'error' ? 'Sync error' : `Synced ${ctx.lastSyncedTime || 'live'} • Cartons`}</span>
+          <span>${ctx.syncStatus === 'syncing' ? 'Syncing...' : ctx.syncStatus === 'error' ? 'Sync error' : `${ctx.workspace.mode === 'BUSINESS' ? `${esc(ctx.workspace.branches.find((x) => x.branchId === ctx.workspace.activeBranchId)?.name || 'Main Branch')}${ctx.workspace.member?.role && ctx.workspace.member.role !== 'OWNER' ? ` • ${esc(ctx.workspace.member.role)}` : ''} • ` : ''}Synced ${ctx.lastSyncedTime || 'live'}`}</span>
         </div>
       </div>
       <div class="header-actions">
@@ -830,6 +1189,57 @@ function render() {
   }
 }
 
+function loadWorkspacePref(uid) {
+  try {
+    const raw = localStorage.getItem(`stockpulse_ws_${uid}`);
+    return raw ? JSON.parse(raw) : { mode: 'LEGACY', businessId: '', branchId: 'main' };
+  } catch (_) {
+    return { mode: 'LEGACY', businessId: '', branchId: 'main' };
+  }
+}
+
+function saveWorkspacePref(uid, mode, businessId, branchId) {
+  try {
+    localStorage.setItem(`stockpulse_ws_${uid}`, JSON.stringify({ mode, businessId, branchId }));
+  } catch (_) {}
+}
+
+function attachActiveSubscription(uid) {
+  const onOk = (nextState) => {
+    ctx.state = nextState;
+    ctx.syncStatus = 'synced';
+    ctx.syncError = '';
+    ctx.lastSyncedTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    render();
+  };
+  const onErr = (err) => {
+    ctx.syncStatus = 'error';
+    ctx.syncError = err?.message || 'Permission denied';
+    ctx.toast(ctx.syncError, true);
+    render();
+  };
+  ctx.syncStatus = 'syncing';
+  render();
+  if (ctx.workspace.mode === 'BUSINESS' && ctx.workspace.business) {
+    sync.subscribeBusinessState(
+      ctx.workspace.business.businessId,
+      ctx.workspace.activeBranchId,
+      uid,
+      () => ({
+        shopName: ctx.state.shopName,
+        pin: ctx.state.pin,
+        sellerMode: ctx.state.sellerMode,
+        staffNames: ctx.state.staffNames,
+        activeCashier: ctx.state.activeCashier,
+      }),
+      onOk,
+      onErr
+    );
+  } else {
+    sync.subscribeAppState(uid, onOk, onErr);
+  }
+}
+
 async function bootFirebase() {
   const cfg = getFirebaseConfig();
   if (!isFirebaseConfigured(cfg)) {
@@ -850,18 +1260,25 @@ async function bootFirebase() {
     render();
     try {
       await sync.ensureProfile(user.uid);
-      sync.subscribeAppState(user.uid, (nextState) => {
-        ctx.state = nextState;
-        ctx.syncStatus = 'synced';
-        ctx.syncError = '';
-        ctx.lastSyncedTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        render();
-      }, (err) => {
-        ctx.syncStatus = 'error';
-        ctx.syncError = err?.message || 'Permission denied';
-        ctx.toast(ctx.syncError, true);
-        render();
-      });
+      const saved = loadWorkspacePref(user.uid);
+      try {
+        const bizCtx = await sync.discoverBusinessContext(user.uid, saved.businessId || '');
+        if (bizCtx) {
+          const chosenBranch = bizCtx.branches.some((br) => br.branchId === saved.branchId)
+            ? saved.branchId
+            : (bizCtx.branches[0]?.branchId || 'main');
+          const useBiz = saved.mode === 'BUSINESS' && bizCtx.branches.length > 0;
+          ctx.workspace = {
+            mode: useBiz ? 'BUSINESS' : 'LEGACY',
+            business: bizCtx.business,
+            member: bizCtx.member,
+            branches: bizCtx.branches,
+            members: bizCtx.members || [],
+            activeBranchId: chosenBranch,
+          };
+        }
+      } catch (_) {}
+      attachActiveSubscription(user.uid);
     } catch (err) {
       ctx.syncStatus = 'error';
       ctx.syncError = err?.message || 'Could not load shop';

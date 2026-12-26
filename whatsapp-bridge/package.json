@@ -1,0 +1,17 @@
+{
+  "name": "stockpulse-ng-whatsapp-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Secure Meta WhatsApp Business Platform webhook bridge sharing the StockPulse NG Firestore database.",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/commands.test.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.2"
+  }
+}

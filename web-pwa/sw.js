@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stockpulse-ng-v1';
+const CACHE_NAME = 'stockpulse-ng-v5';
 const SHELL_ASSETS = [
   './',
   './index.html',
